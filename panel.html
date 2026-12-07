@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Köprü Lazer · Yayın Paneli</title>
+<style>
+  :root {
+    --bg: #07080c; --s1: #0e1017; --s2: #141722; --s3: #1b1f2d; --line: #232839; --line2: #2e3448;
+    --tx: #eef0f6; --mut: #8b91a6; --dim: #5f6579;
+    --g: #3dff7a; --g2: #1e9e4a; --gbg: rgba(61,255,122,.08);
+    --b: #6c8cff; --bbg: rgba(108,140,255,.1);
+    --a: #ffb547; --abg: rgba(255,181,71,.1);
+    --r: #ff5d6c; --rbg: rgba(255,93,108,.1);
+    --rad: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  body { padding-bottom: 60px; }
+  button, input, select { font: inherit; color: inherit; }
+  b, strong { font-weight: 650; }
+  .mut { color: var(--mut); } .dim { color: var(--dim); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+    background: rgba(7,8,12,.86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; background: radial-gradient(circle at 30% 30%, #7dffaa, #10893b); box-shadow: 0 0 18px rgba(61,255,122,.45); }
+  .brand h1 { font-size: 15px; margin: 0; letter-spacing: .2px; }
+  .brand small { display: block; color: var(--mut); font-size: 11.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 99px; background: var(--s2); border: 1px solid var(--line); font-size: 12.5px; color: var(--mut); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .pill.on { color: var(--tx); } .pill.on i { background: var(--g); box-shadow: 0 0 8px var(--g); }
+  .pill.warn i { background: var(--a); } .pill.bad i { background: var(--r); }
+  .spacer { flex: 1; }
+  .hlink { color: var(--mut); text-decoration: none; font-size: 13px; padding: 0 8px; }
+  .hlink:hover { color: var(--tx); }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2);
+    background: var(--s3); font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .06s; user-select: none; }
+  a.btn { color: var(--tx); text-decoration: none; }
+  .btn:hover { background: #232838; border-color: #3a4159; }
+  .btn:active { transform: translateY(1px); }
+  .btn.pri { background: var(--g); border-color: var(--g); color: #04210f; }
+  .btn.pri:hover { background: #6bff99; }
+  .btn.blue { background: var(--b); border-color: var(--b); color: #fff; }
+  .btn.red { background: transparent; border-color: rgba(255,93,108,.45); color: #ff8a95; }
+  .btn.red:hover { background: var(--rbg); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn.ico { width: 32px; padding: 0; }
+  .btn.xl { height: 46px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
+  kbd { font: 11px/1 ui-monospace, Consolas, monospace; padding: 3px 5px; border-radius: 5px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.15); }
+
+  /* inputs */
+  input[type=text], input[type=number], select { height: 38px; min-width: 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--s1); outline: none; }
+  input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--g); box-shadow: 0 0 0 3px rgba(61,255,122,.15); }
+  input[type=range] { width: 100%; accent-color: var(--g); }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--g); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > input[type=text] { flex: 1; }
+  .field { margin-top: 12px; }
+  .field > label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--mut); margin-bottom: 5px; }
+  .field > label output, .field > label .v { color: var(--tx); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .check { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13px; border-top: 1px solid var(--line); }
+  .check:first-child { border-top: 0; }
+  .hint { color: var(--mut); font-size: 12px; margin-top: 8px; line-height: 1.5; }
+
+  /* layout */
+  .wrap { padding: 18px 20px 0; max-width: 1800px; margin: 0 auto; }
+  .live { display: grid; grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1.15fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1250px) { .live { grid-template-columns: 1fr 1fr; } .live > :last-child { grid-column: 1 / -1; } }
+  @media (max-width: 820px) { .live { grid-template-columns: 1fr; } }
+  .card { background: var(--s1); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; }
+  .card + .card { margin-top: 16px; }
+  .ch { display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; }
+  .ch h2 { font-size: 14px; margin: 0; letter-spacing: .2px; }
+  .badge { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--s3); color: var(--mut); }
+  .badge.g { background: var(--g); color: #04210f; }
+  .badge.a { background: var(--abg); color: var(--a); }
+  .ch .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+  /* now on the bridge */
+  .now { position: relative; overflow: hidden; border-radius: 12px; padding: 16px; background: linear-gradient(160deg, #0b1a11, #0a0d12 70%); border: 1px solid rgba(61,255,122,.25); }
+  .now .lbl { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--g); font-weight: 700; display: flex; justify-content: space-between; }
+  .now .txt { font-size: 26px; font-weight: 800; letter-spacing: .5px; margin: 8px 0 2px; color: #d9ffe6; text-shadow: 0 0 16px rgba(61,255,122,.55); word-break: break-word; min-height: 36px; }
+  .now .by { color: var(--mut); font-size: 13px; min-height: 18px; }
+  .bar { height: 6px; border-radius: 9px; background: rgba(255,255,255,.07); margin-top: 14px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--g2), var(--g)); border-radius: 9px; transition: width .35s linear; }
+  .now .foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--mut); }
+  .skiprow { display: flex; gap: 8px; margin-top: 12px; }
+  .skiprow .btn { flex: 1; }
+
+  /* lists */
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .qi { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); }
+  .qi .n { width: 22px; color: var(--dim); font-weight: 700; font-size: 12px; text-align: center; }
+  .qi .t { flex: 1; min-width: 0; }
+  .qi .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; }
+  .qi .t span { display: block; color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qi .acts { display: flex; gap: 4px; opacity: .85; }
+  .qi:hover .acts { opacity: 1; }
+  .empty { padding: 18px 12px; text-align: center; color: var(--dim); font-size: 13px; border: 1px dashed var(--line2); border-radius: 10px; }
+
+  /* requests */
+  .reqs { display: flex; flex-direction: column; gap: 10px; max-height: 640px; overflow-y: auto; padding-right: 2px; }
+  .req { border-radius: 12px; padding: 12px; background: var(--s2); border: 1px solid var(--line); animation: pop .25s ease-out; }
+  .req.name { border-color: rgba(255,181,71,.35); }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .req .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #04210f; flex: none; }
+  .req .who { min-width: 0; flex: 1; }
+  .req .who b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .req .who span { display: block; font-size: 11.5px; color: var(--mut); }
+  .capt { display: flex; gap: 6px; margin-top: 8px; }
+  .capt .ct { flex: 1; height: 34px; border-radius: 9px; border: 1px dashed var(--line); background: transparent; color: var(--mut); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, color .15s, border-color .15s; }
+  .capt .ct::before { content: ''; width: 14px; height: 14px; border-radius: 4px; border: 2px solid currentColor; box-sizing: border-box; flex: none; }
+  .capt .ct.on { border-style: solid; border-color: rgba(255,92,138,.55); background: rgba(255,92,138,.14); color: #ff8fb0; }
+  .capt .ct.on::before { background: currentColor; box-shadow: inset 0 0 0 2px var(--s2, #1a1c28); }
+  .capt.mini .ct { height: 26px; font-size: 11.5px; flex: none; padding: 0 9px; }
+  .recb { display: inline-flex; gap: 4px; margin-left: 6px; font-size: 12px; vertical-align: middle; }
+  .saved { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .saved .sv { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mut); min-width: 0; }
+  .saved .sv b { color: inherit; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .saved .sv .k { flex: none; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .chip.g { background: var(--gbg); color: var(--g); } .chip.a { background: var(--abg); color: var(--a); } .chip.b { background: var(--bbg); color: var(--b); }
+  .req input.rt { width: 100%; font-size: 16px; font-weight: 650; height: 42px; }
+  .req .btns { display: flex; gap: 6px; margin-top: 8px; }
+  .req .btns .btn:first-child { flex: 1; }
+
+  /* people */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--s1); }
+  .tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tbl td.r, .tbl th.r { text-align: right; }
+  .tbl tr:hover td { background: rgba(255,255,255,.02); }
+  .tbl .pn b { display: block; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tbl .pn span { display: block; color: var(--mut); font-size: 11.5px; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hak { display: inline-flex; align-items: center; gap: 4px; }
+  .hak .btn { width: 24px; height: 24px; padding: 0; border-radius: 6px; font-size: 13px; }
+  .hak b { min-width: 18px; text-align: center; }
+  .scroll { max-height: 430px; overflow-y: auto; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 11.5px; color: var(--mut); }
+
+  /* feed */
+  .feed { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; font-size: 12.5px; }
+  .feed li { display: flex; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+  .feed li .k { flex: none; width: 18px; text-align: center; }
+  .feed li .m { flex: 1; min-width: 0; }
+  .feed li .m span { color: var(--mut); }
+  .feed li .tm { color: var(--dim); flex: none; font-size: 11.5px; }
+  .feed li.gift .m b { color: var(--a); }
+
+  /* settings */
+  .sec-title { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mut); font-weight: 700; }
+  .sec-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+  .grid .card + .card { margin-top: 0; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg { display: flex; background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--mut); font-weight: 600; cursor: pointer; }
+  .seg button.on { background: var(--s3); color: var(--tx); box-shadow: 0 1px 0 rgba(255,255,255,.05) inset; }
+  .file { font-size: 12px; color: var(--mut); width: 100%; }
+
+  /* free turn (top strip) */
+  .free { border-color: rgba(255,181,71,.3); background: linear-gradient(120deg, #17130a, var(--s1) 45%); margin-bottom: 16px; }
+  .freeRow { display: grid; grid-template-columns: 150px 150px minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: 14px; align-items: center; }
+  @media (max-width: 1100px) { .freeRow { grid-template-columns: 1fr 1fr; } }
+  .freeRow .field { margin-top: 0; }
+  .freeRow .stat b { font-size: 22px; }
+  .free .stat b.on { color: var(--a); }
+  .winners { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; font-size: 12.5px; }
+  .winners .chip { height: 26px; font-size: 12.5px; }
+  .sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--tx); }
+  .card .ch + .sub { margin-top: 0; padding-top: 0; border-top: 0; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 13px; cursor: pointer; }
+  /* write card */
+  .write input[type=text] { font-size: 17px; font-weight: 650; height: 46px; }
+  .write .btn { height: 46px; }
+  .quick { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; }
+  .quick .seg button { height: 34px; font-size: 13px; }
+  .qrow { display: flex; align-items: center; gap: 10px; }
+  .ql { width: 46px; font-size: 12px; color: var(--mut); flex: none; }
+  .qv { width: 44px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+  .sw { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; }
+  .sw button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 55%, transparent); cursor: pointer; padding: 0; }
+  .sw button.on { border-color: var(--tx); transform: scale(1.12); }
+  .sw button.rb, .sw button.tg { width: auto; min-width: 30px; height: 26px; border-radius: 13px; padding: 0 8px; background: var(--s3); border: 1px solid var(--line2); box-shadow: none; color: var(--mut); font-size: 11px; font-weight: 700; }
+  .sw button.rb { background: conic-gradient(#ff1a1a, #1f4dff, #9b2cff, #00d5ff, #ffffff, #18ff5a, #ff2fa8, #ff1a1a); color: #000; font-size: 13px; }
+  .sw button.tg.on { color: #04210f; background: var(--g); border-color: var(--g); transform: none; }
+  .sw button.rb.on { border: 2px solid var(--tx); transform: scale(1.12); }
+  .sw input[type=color] { width: 28px; height: 26px; border: 0; background: none; padding: 0; cursor: pointer; margin-left: auto; }
+  /* per-direction punto / angle */
+  .prof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pc { position: relative; border-radius: 12px; padding: 9px 10px 10px; background: var(--s2); border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+  .pc:hover { border-color: var(--line2); }
+  .pc.on { border-color: rgba(61,255,122,.6); background: linear-gradient(170deg, rgba(61,255,122,.10), var(--s2) 60%); box-shadow: 0 0 0 1px rgba(61,255,122,.25), 0 6px 22px rgba(61,255,122,.08); }
+  .pc .ph { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 750; color: var(--mut); margin-bottom: 6px; }
+  .pc.on .ph { color: var(--g); }
+  .pc .ph i { font-style: normal; font-size: 10px; letter-spacing: .8px; padding: 1px 6px; border-radius: 99px; background: var(--g); color: #04210f; display: none; }
+  .pc.on .ph i { display: inline-block; }
+  .pc .pk { font-size: 10.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-top: 6px; }
+  .stp { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+  .stp button { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid var(--line2); background: var(--s3); font-weight: 800; font-size: 15px; cursor: pointer; padding: 0; line-height: 1; }
+  .stp button:hover { background: #262c3e; border-color: #3a4159; }
+  .stp button:active { transform: translateY(1px); }
+  .stp b { flex: 1; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; cursor: ns-resize; user-select: none; }
+  .pc input[type=range] { margin: 5px 0 0; height: 14px; }
+  .fitw { display: none; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--abg); border: 1px solid rgba(255,181,71,.35); color: var(--a); font-size: 12.5px; }
+  .fitw.on { display: flex; }
+  .fitw .btn { margin-left: auto; height: 28px; border-color: rgba(255,181,71,.5); color: var(--a); background: transparent; }
+  .qtools { display: flex; gap: 6px; align-items: center; }
+  .qtools .tgb { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--s3); color: var(--mut); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .qtools .tgb.on { background: var(--gbg); color: var(--g); border-color: rgba(61,255,122,.45); }
+  /* tea / rose columns */
+  .card.tea { border-color: rgba(255,181,71,.28); background: linear-gradient(175deg, #15110a, var(--s1) 120px); }
+  .card.rose { border-color: rgba(255,90,150,.3); background: linear-gradient(175deg, #170a11, var(--s1) 120px); }
+  .card.tea .ch h2 { color: #ffd08a; } .card.rose .ch h2 { color: #ff9cc3; }
+  .badge.rs { background: rgba(255,90,150,.16); color: #ff8fbd; }
+  .chip.rs { background: rgba(255,90,150,.13); color: #ff8fbd; }
+  .waitp { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .waitp .chip { height: 26px; font-size: 12px; }
+  .waitp .lbl { font-size: 11.5px; color: var(--mut); align-self: center; }
+  .songs .qi .acts .btn { width: 30px; height: 30px; }
+  .songs .tm { font-size: 11px; color: var(--dim); flex: none; }
+  .loopc { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding-left: 8px; border-left: 1px solid var(--line2); }
+  .loopc input { width: 52px; height: 26px; padding: 0 6px; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-align: center; }
+  .loopc span { font-size: 11px; color: var(--mut); }
+  .sw .loopc button.tg { padding: 0 10px; }
+  /* song list */
+  .songs { max-height: 372px; overflow-y: auto; gap: 4px; }
+  .songs .qi { padding: 5px 6px 5px 10px; }
+  .songs .qi .t b { font-size: 13.5px; }
+  .songs .qi .t span { font-size: 11.5px; }
+  .songs .wait b { color: var(--dim); font-style: italic; font-weight: 500; }
+  .meshbar { display: flex; align-items: center; gap: 16px; padding: 14px 18px; margin-bottom: 16px; border: 1px solid rgba(0,229,255,.35); border-radius: 16px; background: linear-gradient(120deg, #072029, var(--s1, #12141d) 55%); }
+  .meshbar .mb { flex: none; height: 54px; padding: 0 28px; font: inherit; font-size: 19px; font-weight: 800; border-radius: 13px; border: 2px solid #00e5ff; background: rgba(0,229,255,.12); color: #8ff5ff; cursor: pointer; transition: background .15s, color .15s; }
+  .meshbar .mb:hover { background: rgba(0,229,255,.22); }
+  .meshbar .mb.on { background: #00e5ff; color: #00262e; box-shadow: 0 0 22px rgba(0,229,255,.45); }
+  .meshbar .mt { flex: 1; font-size: 13px; color: var(--mut); line-height: 1.5; }
+  .meshbar .mt b { color: #e6fbff; }
+  details.more { margin-top: 26px; }
+  .seag { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 26px; }
+  .seag > div { display: contents; }
+  .seag .field { margin-top: 10px; }
+  details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 13px 18px; border: 1px dashed var(--line); border-radius: 14px; color: var(--mut); font-weight: 700; font-size: 14px; user-select: none; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::after { content: '▸ aç'; margin-left: auto; font-size: 12px; }
+  details.more[open] > summary::after { content: '▾ kapat'; }
+  details.more[open] > summary { margin-bottom: 16px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); padding: 11px 18px; border-radius: 12px; background: #11281a; border: 1px solid rgba(61,255,122,.4); color: #c9ffd9; font-weight: 600;
+    opacity: 0; transition: .18s; pointer-events: none; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { background: #2a1015; border-color: rgba(255,93,108,.5); color: #ffc6cc; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: #262b3b; border-radius: 9px; } ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo"></div><div><h1>Köprü Lazer</h1><small>Yayın paneli</small></div></div>
+  <span class="pill" id="pGame"><i></i><span>Oyun</span></span>
+  <span class="pill" id="pTT"><i></i><span>TikTok</span></span>
+  <span class="pill on" id="pView"><span>👀</span><b class="num" id="viewers">0</b><span>izleyici</span></span>
+  <span class="pill" id="pMode" title="kalabalık modu"><span id="modeTxt">Normal tempo</span></span>
+  <div class="spacer"></div>
+  <button class="btn sm" id="reloadGame" title="OBS dahil tüm oyun ekranlarını yeniden yükler">🔄 Oyunu yenile</button>
+  <a class="hlink" href="/" target="kopruOyun">Oyun ekranı ↗</a>
+  <button class="btn xl pri" id="bigSkip" title="Sıradakine hemen geç">⏭ Sıradakine geç <kbd>Boşluk</kbd></button>
+</header>
+
+<div class="wrap">
+<!-- mesh: put the text onto the bridge -->
+<div class="meshbar">
+  <button class="mb" id="meshBtn">📐 Mesh ayarla</button>
+  <div class="mt"><b>Yazıyı köprüye oturt:</b> bas, oyun penceresinde çizgili bir kutu çıkar. Onu köprüde yazının durmasını istediğin yere sürükle: <b>köşeler</b> boyu ve açıyı, <b>yan kenarlar</b> uçları, <b>üst/alt kenar</b> yüksekliği değiştirir, <b>içinden</b> tutunca kutu taşınır. Yazı kutunun içine ortalanır. <b style="color:#ff9a3c">Turuncu çizgi</b> köprünün alt kenarı: altındaki kısım gökyüzüne gittiği için görünmez, onu da sürükle (kırmızı = üst kenar). Bitince <b>✓ Bitti</b>.</div>
+  <button class="btn sm" id="meshReset" title="Yazının yeri bu sahnenin ilk ayarına döner">↺ Sıfırla</button>
+</div>
+
+<section class="live">
+
+  <!-- 1. write + the bridge -->
+  <div>
+    <div class="card write">
+      <div class="ch"><h2>✍️ Yazı yaz</h2></div>
+      <div class="row"><input type="text" id="manText" maxlength="40" placeholder="Ör. AYŞE ♡ MEHMET"><button class="btn" id="manAdd">Sıraya</button><button class="btn blue" id="manNow">⚡ Hemen</button></div>
+      <div class="capt" id="manCap" title="Bu yazı köprüdeyken oyun ekranını kaydet: kayitlar klasörüne yazının adıyla"><button class="ct" data-c="foto">📸 Resmini al</button><button class="ct" data-c="video">🎥 Videosunu al (10 sn)</button></div>
+      <div class="quick">
+        <div class="seg" id="qMotion">
+          <button data-p="left" title="Sağdan sola kayar">⬅ Sola</button>
+          <button data-p="static" title="Ortada durur">⏸ Dur</button>
+          <button data-p="right" title="Soldan sağa kayar">Sağa ➡</button>
+          <button data-p="pingpong" title="Gidip gelir">↔</button>
+        </div>
+        <div class="qrow"><span class="ql">Hız</span><input type="range" data-q="scrollSpd" min="10" max="500"><b class="qv" data-qv="scrollSpd"></b></div>
+        <div class="prof" id="prof">
+          <div class="pc" data-m="left"><div class="ph"><span>⬅ Sola kayan</span><i>AKTİF</i></div>
+            <div class="pk">Punto</div><div class="stp"><button data-k="fszL" data-d="-10">−</button><b data-v="fszL"></b><button data-k="fszL" data-d="10">+</button></div><input type="range" data-pr="fszL" min="30" max="300">
+            <div class="pk">Açı</div><div class="stp"><button data-k="angL" data-d="-2">◀</button><b data-v="angL" title="çift tık = 0°"></b><button data-k="angL" data-d="2">▶</button></div><input type="range" data-pr="angL" min="-45" max="45"></div>
+          <div class="pc" data-m="static"><div class="ph"><span>⏸ Duran</span><i>AKTİF</i></div>
+            <div class="pk">Punto</div><div class="stp"><button data-k="fszS" data-d="-10">−</button><b data-v="fszS"></b><button data-k="fszS" data-d="10">+</button></div><input type="range" data-pr="fszS" min="30" max="300">
+            <div class="pk">Açı</div><div class="stp"><button data-k="angS" data-d="-2">◀</button><b data-v="angS" title="çift tık = 0°"></b><button data-k="angS" data-d="2">▶</button></div><input type="range" data-pr="angS" min="-45" max="45"></div>
+          <div class="pc" data-m="right"><div class="ph"><span>Sağa kayan ➡</span><i>AKTİF</i></div>
+            <div class="pk">Punto</div><div class="stp"><button data-k="fszR" data-d="-10">−</button><b data-v="fszR"></b><button data-k="fszR" data-d="10">+</button></div><input type="range" data-pr="fszR" min="30" max="300">
+            <div class="pk">Açı</div><div class="stp"><button data-k="angR" data-d="-2">◀</button><b data-v="angR" title="çift tık = 0°"></b><button data-k="angR" data-d="2">▶</button></div><input type="range" data-pr="angR" min="-45" max="45"></div>
+        </div>
+        <div class="fitw" id="fitWarn"><span>📏 Yazı uzun, punto alana sığsın diye <b id="fitPct"></b> kısıldı</span><button class="btn sm" id="fitOff">Sınırı kaldır</button></div>
+        <div class="qtools"><span class="mut" style="font-size:11.5px;flex:1">Kartın üstünde tekerlek = punto · <kbd>Shift</kbd>+tekerlek = açı · ↔ gidip gelen "Duran"ı kullanır</span><button class="tgb" id="qFit" title="Duran yazıda uzun isimleri alana sığdır (punto kısılabilir)">📏 Sığdır</button></div>
+        <div class="qrow"><span class="ql">Parlak</span><input type="range" data-q="glow" min="20" max="150"><b class="qv" data-qv="glow"></b></div>
+        <div class="qrow"><span class="ql">Renk</span>
+          <div class="sw" id="qSw">
+            <button style="--c:#3dff6a" data-c="#3dff6a" title="yeşil"></button><button style="--c:#ff2a3d" data-c="#ff2a3d" title="kırmızı"></button><button style="--c:#2f6bff" data-c="#2f6bff" title="mavi"></button><button style="--c:#00e5ff" data-c="#00e5ff" title="turkuaz"></button><button style="--c:#b03dff" data-c="#b03dff" title="mor"></button><button style="--c:#ff3fb0" data-c="#ff3fb0" title="pembe"></button><button style="--c:#ffc21a" data-c="#ffc21a" title="sarı"></button><button style="--c:#ffffff" data-c="#ffffff" title="beyaz"></button>
+            <input type="color" data-q="color" title="başka renk">
+          </div></div>
+        <div class="qrow"><span class="ql">Köprü</span>
+          <div class="sw" id="qBr">
+            <button class="rb" data-plan="all" title="Renklerim: kırmızı → mavi → mor → turkuaz → beyaz → yeşil → pembe, sırayla">🌈</button><button style="--c:#ff1a1a" data-plan="ff1a1a" title="hep kırmızı"></button><button style="--c:#1f4dff" data-plan="1f4dff" title="hep mavi"></button><button style="--c:#9b2cff" data-plan="9b2cff" title="hep mor"></button><button style="--c:#00d5ff" data-plan="00d5ff" title="hep turkuaz"></button><button style="--c:#ffffff" data-plan="ffffff" title="hep beyaz"></button><button style="--c:#18ff5a" data-plan="18ff5a" title="hep yeşil"></button><button style="--c:#ff2fa8" data-plan="ff2fa8" title="hep pembe"></button><button style="--c:#ffc21a" data-plan="ffc21a" title="hep sarı"></button>
+            <button class="tg" id="qLed" title="Noktalı LED'ler de kulenin rengini alsın">LED</button><button class="tg" id="qCyc" title="Köprü renk programı açık / kapalı">⏻</button>
+            <span class="loopc"><input type="number" id="qLoopSec" min="2" max="600" value="20" title="her renk kaç saniye kalsın"><span>sn</span><button class="tg" id="qLoop" title="8 rengi sırayla döndür · tekrar basınca durur">⟳ Döngü</button></span>
+          </div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Köprüde şimdi</h2></div>
+      <div class="now">
+        <div class="lbl"><span>● Yayında</span><span id="nowUp" class="num"></span></div>
+        <div class="txt" id="nowText">—</div>
+        <div class="by" id="nowBy"></div>
+        <div class="bar"><div id="nowBar"></div></div>
+        <div class="foot"><span id="nowInfo">Sırada yazı yok · bu yazı kalıyor</span><span id="secInfo" class="num"></span></div>
+      </div>
+      <div class="saved" id="saved"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="openRec" style="flex:1">📂 Kayıtlar klasörünü aç</button></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Sırada</h2><span class="badge" id="qCount">0</span>
+        <div class="right"><button class="btn sm red" id="qClear">Sırayı boşalt</button></div></div>
+      <ul class="list" id="queue"></ul>
+    </div>
+  </div>
+
+  <!-- 2. approvals -->
+  <div class="card tea">
+    <div class="ch"><h2>☕ Çay atanlar · yazı istekleri</h2><span class="badge" id="rCount">0</span>
+      <div class="right"><button class="btn sm" id="ttClear">Hepsini sil</button></div></div>
+    <div class="waitp" id="teaWait"></div>
+    <div class="check" style="padding-top:0"><span>Yeni isteklerde hazır işaretli gelsin</span><span class="capt mini" id="defCap" style="margin-top:0" title="Her yeni istekte bu tikler baştan işaretli gelir, onaylarken yine değiştirebilirsin"><button class="ct" data-c="foto">📸 Resim</button><button class="ct" data-c="video">🎥 Video</button></span></div>
+    <div class="check" style="padding-top:0"><span>Onaysız direkt yaz <span class="mut">(otomatik)</span></span><input type="checkbox" id="ttAuto"></div>
+    <div class="reqs" id="reqs"></div>
+    <div class="hint">Yazıyı düzeltebilirsin. <kbd>Enter</kbd> = sıraya ekle. <b>⚡ Hemen</b> = ekrandakini geçip direkt yazar. Onaylanan her yorum kişinin 1 hakkını kullanır. Hakkı bitince bekleyen diğer yorumları otomatik düşer.</div>
+  </div>
+
+  <!-- 3. songs + people -->
+  <div>
+    <div class="card rose">
+      <div class="ch"><h2>🌹 Rosa atanlar · istek şarkı</h2><span class="badge" id="sCount">0</span>
+        <div class="right"><input type="number" id="songCoins" min="1" value="10" style="width:64px;height:32px" title="tanesi kaç jetonluk hediye şarkı isteği sayılsın (Rosa = 10). 1 jetonluk küçük güller sayılmaz"><span class="mut" style="font-size:12px">jeton</span><button class="btn sm red" id="songClear">Temizle</button></div></div>
+      <ul class="list songs" id="songs"></ul>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Kişiler</h2>
+        <div class="right"><a class="btn sm" href="/api/kisiler.csv" download>⬇ Excel (CSV)</a></div></div>
+      <div class="stats">
+        <div class="stat"><b id="stCoins" class="num">0</b><span>toplam jeton</span></div>
+        <div class="stat"><b id="stPeople" class="num">0</b><span>hediye atan</span></div>
+        <div class="stat"><b id="stRights" class="num">0</b><span>bekleyen hak</span></div>
+      </div>
+      <div class="row" style="margin-bottom:8px"><input type="text" id="pSearch" placeholder="Kişi ara…"></div>
+      <div class="scroll">
+        <table class="tbl"><thead><tr><th>Kişi</th><th class="r">Jeton</th><th class="r">Hak</th><th class="r">Yazılan</th></tr></thead><tbody id="people"></tbody></table>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn sm red" id="ttReset">Tüm kişileri ve hakları sıfırla</button></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Canlı akış</h2><div class="right"><div class="seg" id="feedSeg"><button data-f="all" class="on">Hepsi</button><button data-f="gift">Hediye</button><button data-f="comment">Yorum</button></div></div></div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="grid" style="margin-top:16px">
+  <div class="card" style="grid-column:1/-1">
+    <div class="ch"><h2>🌊 Su ve dalgalar</h2><span class="mut" style="font-size:12px">Canlı 3D denizde bütün dalgalara uygulanır · değiştirdiğin an görünür</span>
+      <div class="right"><button class="btn sm" id="seaReset" title="Dalga ayarlarını ilk haline döndür">↺ Dalgaları sıfırla</button></div></div>
+    <div class="seag">
+      <div><div class="field" style="margin-top:0"><label>Su</label><select id="waterType" style="width:100%"><option value="akinti">🌊 Boğaz akıntısı (fotoğrafın kendi suyu)</option><option value="ocean">Canlı 3D deniz (Three.js)</option><option value="sea">Açık deniz (eski)</option><option value="sparkle">Parlayan dalgalı</option><option value="mirror">Ayna gibi durgun</option><option value="video">Videonun kendi suyu</option></select></div>
+    <div class="field"><label>Dalga yüksekliği <output id="waveV"></output></label><input type="range" id="wave" min="0" max="200" value="100"></div>
+    <div class="field"><label>Su pürüzü (kırıklık) <output id="seaRoughV"></output></label><input type="range" id="seaRough" min="0" max="200" value="60"></div></div>
+      <div>
+      <div class="field"><label>Dalga boyu (uzun / kısa dalga) <output id="seaLenV"></output></label><input type="range" id="seaLen" min="30" max="300" value="100"></div>
+      <div class="field"><label>Dalga hızı <output id="seaSpdV"></output></label><input type="range" id="seaSpd" min="0" max="300" value="100"></div>
+      <div class="field"><label>Dalgaların yönü <output id="seaDirAV"></output></label><input type="range" id="seaDirA" min="-90" max="90" value="0"></div>
+      <div class="field"><label>Dalga tepesi sivriliği <output id="seaSharpV"></output></label><input type="range" id="seaSharp" min="0" max="200" value="100"></div>
+      <div class="field"><label>Küçük dalgacıkların boyu <output id="seaRipV"></output></label><input type="range" id="seaRip" min="30" max="300" value="100"></div>
+      <div class="field"><label>Uzak dalgalar (ufka kadar) <output id="seaFarV"></output></label><input type="range" id="seaFar" min="0" max="250" value="100"></div>
+      <div class="field"><label>Uzak dalgaların sıklığı <output id="seaFarSzV"></output></label><input type="range" id="seaFarSz" min="30" max="300" value="100"></div>
+      <div class="field"><label>Işık yansıması (köprü, şehir, lazer) <output id="seaShineV"></output></label><input type="range" id="seaShine" min="0" max="200" value="100"></div>
+      <div class="field"><label>Köpük <output id="seaFoamV"></output></label><input type="range" id="seaFoam" min="0" max="300" value="100"></div>
+      <div class="field"><label>Uzaktaki pus <output id="seaHazeV"></output></label><input type="range" id="seaHaze" min="0" max="200" value="100"></div>
+      <div class="field"><label>Kıyıya yumuşak geçiş <output id="seaEdgeV"></output></label><input type="range" id="seaEdge" min="0" max="60" value="10"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<details class="more" id="more"><summary>⚙️ Diğer ayarlar (canlı yayın bağlantısı, süreler, ışıklar, hava, tekne, ses…)</summary>
+<!-- 0. free turn -->
+<div class="card free">
+  <div class="ch"><h2>🎁 Ücretsiz katılım</h2><span class="chip a" id="freeState">kapalı</span>
+    <div class="right"><label class="toggle">Açık <input type="checkbox" id="freeOn"></label></div></div>
+  <div class="freeRow">
+    <div class="stat"><b class="num" id="freeNext">—</b><span>sonraki seçim</span></div>
+    <div class="stat"><b class="num" id="freeElig">0</b><span>uygun izleyici <span class="dim" id="freeWatch"></span></span></div>
+    <div class="field"><label>Her kaç dakikada bir <span class="v"><span id="freeEveryV"></span> dk</span></label><input type="range" id="freeEvery" min="1" max="60" value="10"></div>
+    <div class="field"><label>En az kaç dakikadır izliyor <span class="v"><span id="freeMinWatchV"></span> dk</span></label><input type="range" id="freeMinWatch" min="1" max="30" value="5"></div>
+    <button class="btn xl" id="freePick" style="border-color:rgba(255,181,71,.5);color:var(--a)">🎲 Şimdi seç</button>
+  </div>
+  <div class="winners" id="freeWinners"></div>
+  <div class="hint">Süre dolunca yayındakilerden rastgele biri <b>1 yazı hakkı</b> kazanır. Hiç hediye atmamış, daha önce hak almamış ve en az belirlenen süredir yayında olan biri seçilir. Kazananı sesli söyle, yazdığı yorum onaya düşer.</div>
+</div>
+
+<div class="sec-title">TikTok ve kurallar</div>
+<section class="grid">
+  <div class="card">
+      <div class="ch"><h2>Süreler</h2><span class="mut" style="font-size:12px">değiştirdiğin an uygulanır</span></div>
+      <div class="field" style="margin-top:0"><label>Her yazı en az kaç saniye kalsın <span class="v"><span id="showSecV"></span> sn</span></label><input type="range" id="showSec" min="2" max="60" value="15"></div>
+      <div class="field"><label>Kalabalıkta kaç saniye <span class="v"><span id="busySecV"></span> sn</span></label><input type="range" id="busySec" min="2" max="60" value="8"></div>
+      <div class="field"><label>Kaç izleyiciden sonra "kalabalık" <span class="v"><span id="busyViewersV"></span> kişi</span></label><input type="range" id="busyViewers" min="5" max="500" step="5" value="20"></div>
+      <div class="field"><label>Sıra uzunsa herkes en geç kaç dakikada yazılsın <span class="v"><span id="fastWindowV"></span></span></label><input type="range" id="fastWindow" min="0" max="15" value="5"></div>
+      <div class="field"><label>Ama bir yazı en az <span class="v"><span id="minSecV"></span> sn</span></label><input type="range" id="minSec" min="2" max="20" value="5"></div>
+      <div class="hint">Sırada kimse yokken son yazı köprüde kalır. Yeni yazı gelince, ekrandaki yazı süresini doldurmuşsa hemen değişir.</div>
+    </div>
+  <div class="card">
+    <div class="ch"><h2>🔴 Canlı yayın bağlantısı</h2></div>
+    <div class="row"><input type="text" id="ttUser" placeholder="@kullaniciadin"><button class="btn pri" id="ttConnect">Bağlan</button><button class="btn red" id="ttDisconnect">Kes</button></div>
+    <div class="hint" id="ttStatus">…</div>
+    <div class="hint" id="ttLib" style="display:none;color:var(--a)">TikTok kütüphanesi kurulu değil: <b>TIKTOK_KUR.bat</b> çalıştır, sonra sunucuyu yeniden başlat.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🎯 Yazı hakkı</h2></div>
+    <div class="field" style="margin-top:0"><label>Kaç jetona 1 hak</label>
+      <div class="row"><input type="number" id="coinsPerRight" min="1" value="50" style="width:110px"><span class="mut" id="perEx">50 jeton = 1 hak · 100 jeton = 2 hak</span></div></div>
+    <div class="field"><label>Kimin yorumu gelsin</label>
+      <select id="ttMode" style="width:100%"><option value="gift">🎁 Sadece hakkı olanlar</option><option value="all">💬 Herkesin yorumu</option></select></div>
+    <div id="ttAllOpts" style="display:none">
+      <div class="field"><label>Aynı kişi tekrar yazılmadan önce <span class="v"><span id="cooldownV"></span> sn</span></label><input type="range" id="cooldown" min="0" max="300" value="20"></div>
+      <div class="field"><label>Sırada en fazla bekleyen <span class="v" id="maxQueueV"></span></label><input type="range" id="maxQueue" min="1" max="30" value="8"></div>
+    </div>
+    <div class="field"><label>En fazla harf <span class="v" id="maxLenV"></span></label><input type="range" id="maxLen" min="5" max="60" value="30"></div>
+    <div class="field"><label>Yasaklı kelimeler (virgülle)</label><input type="text" id="blocked" style="width:100%" placeholder="kelime1, kelime2"></div>
+    <div class="check" style="margin-top:10px"><span>Hediye atıp yazmayanın adını öner</span><input type="checkbox" id="nameFallback"></div>
+    <div class="field" style="margin-top:2px"><label>… kaç saniye sonra <span class="v"><span id="nameDelayV"></span> sn</span></label><input type="range" id="nameDelay" min="5" max="120" value="20"></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🧪 Test (yayın olmadan dene)</h2></div>
+    <div class="row"><input type="text" id="simNick" value="ayse_123" placeholder="izleyici"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="simGift" value="Rose" placeholder="hediye"><input type="number" id="simCount" value="1" style="width:70px" title="adet"><input type="number" id="simCoins" value="50" style="width:80px" title="tanesi kaç jeton"><button class="btn" id="simGiftBtn">🎁 At</button></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="simText" value="Ayşe ❤️ Mehmet" placeholder="yorum"><button class="btn" id="simCommentBtn">💬 Yaz</button></div>
+    <div class="hint">Örnek: 100 jetonluk hediye at, iki yorum yaz. İkisi de onaya düşer.</div>
+  </div>
+</section>
+
+<div class="sec-title">✍️ Yazı</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>✨ Lazer yazı</h2></div>
+    <div class="field" style="margin-top:0"><label>Renk <input type="color" id="color" value="#3dff6a" style="width:54px;height:28px;border:0;background:none;padding:0"></label></div>
+    <div class="sub">🔦 Gerçek lazer görünümü</div>
+    <div class="field"><label>Kesikler (ışın atlarken kapanır) <output id="laserGapV"></output></label><input type="range" id="laserGap" min="0" max="100" value="45"></div>
+    <div class="field"><label>Uçlardaki parlak noktalar <output id="laserDotsV"></output></label><input type="range" id="laserDots" min="0" max="100" value="50"></div>
+    <div class="field"><label>Kamera tarama bantları (videoda görünen) <output id="laserRollV"></output></label><input type="range" id="laserRoll" min="0" max="100" value="30"></div>
+    <div class="field"><label>Kamera titremesi (videodaki gibi) <output id="flickerV"></output></label><input type="range" id="flicker" min="0" max="100" value="60"></div>
+    <div class="field"><label>Parlaklık <output id="glowV"></output></label><input type="range" id="glow" min="20" max="150" value="85"></div>
+    <div class="field"><label>Işın perdesi <output id="beamV"></output></label><input type="range" id="beam" min="0" max="200" value="100"></div>
+    <div class="field"><label>Sudaki yansıma <output id="reflV"></output></label><input type="range" id="refl" min="0" max="200" value="100"></div>
+    <div class="field"><label>Işın tipi</label><select id="beamType" style="width:100%"><option value="vertical">Harflerden aşağı ışın perdesi (videodaki gibi)</option><option value="fan">Tek kaynaktan yelpaze</option></select></div>
+    <div class="field"><label>Yazı stili</label><select id="textStyle" style="width:100%"><option value="outline">Çizgi lazer (içi boş)</option><option value="fill">Dolu neon</option></select></div>
+    <div class="field"><label>Font</label><select id="font" style="width:100%">
+      <option value="montserrat">Montserrat (kalın düz, videodaki gibi)</option><option value="fredoka">Fredoka (yuvarlak)</option><option value="nunito">Nunito</option><option value="baloo">Baloo</option>
+      <option value="poppins">Poppins</option><option value="righteous">Righteous</option><option value="bebas">Bebas Neue</option><option value="pacifico">Pacifico (el yazısı)</option></select></div>
+    <div class="field"><label>Harf aralığı <output id="spacingV"></output></label><input type="range" id="spacing" min="0" max="60" value="10"></div>
+    <div class="check" style="margin-top:10px"><span>Harf harf yazılsın</span><input type="checkbox" id="typeOn"></div>
+    <div class="check"><span>Lazer ucu göster</span><input type="checkbox" id="head"></div>
+    <div class="field"><label>Harf harf yazma hızı <output id="spdV"></output></label><input type="range" id="spd" min="3" max="30" value="11"></div>
+    <div class="field"><label>Bekleme yazısı (hiç yazı yokken)</label><input type="text" id="idleText" style="width:100%" placeholder="Boşsa son yazı kalır"></div>
+    <div style="display:none"><input type="range" id="hold" min="1" max="30" value="1"></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>↔ Hareket ve boyut</h2></div>
+    <div class="presets">
+      <button class="btn sm" data-preset="video">🎥 Videodaki gibi</button>
+      <button class="btn sm" data-preset="left">⬅ Sola kay</button>
+      <button class="btn sm" data-preset="right">➡ Sağa kay</button>
+      <button class="btn sm" data-preset="static">⏸ Ortada dur</button>
+      <button class="btn sm" data-preset="pingpong">↔ Gidip gel</button>
+      <button class="btn sm" data-preset="grow">🔍 Büyüyerek</button>
+      <button class="btn sm" data-preset="rise">⬆ Yükselerek</button>
+    </div>
+    <div class="field"><label>Hareket</label><div class="row">
+      <select id="motion" style="flex:1"><option value="left">Sola kayan</option><option value="right">Sağa kayan</option><option value="static">Duran</option><option value="pingpong">Gidip gelen</option></select>
+      <select id="repeat" style="flex:1"><option value="loop">Tekrar etsin</option><option value="once">Bir kez</option></select></div></div>
+    <div class="check" style="margin-top:10px"><span>Sadece projektör penceresinde görünsün (kayan yazıda)</span><input type="checkbox" id="winClip"></div>
+    <div class="field"><label>Pencere / yazı alanı başı <output id="fitAV"></output></label><input type="range" id="fitA" min="-20" max="120" value="4"></div>
+    <div class="field"><label>Pencere / yazı alanı sonu <output id="fitBV"></output></label><input type="range" id="fitB" min="-20" max="120" value="62"></div>
+    <div class="field"><label>Kayma hızı <output id="scrollSpdV"></output></label><input type="range" id="scrollSpd" min="10" max="500" value="120"></div>
+    <div class="hint">🔠 Punto ve açı artık en üstteki <b>Yazı yaz</b> kartında, her yön için ayrı.</div><div style="display:none"><output id="fszV"></output><input type="range" id="fsz" min="30" max="300" value="100"></div>
+    <div class="check" style="margin-top:10px"><span>Uzun yazıyı alana sığdır (duran yazıda)</span><input type="checkbox" id="autoFit"></div>
+    <div class="sub">🌊 Yazının sallantısı</div>
+    <div class="field" style="margin-top:6px"><label>Yazı dalgayla nasıl sallansın</label>
+      <select id="txtBob" style="width:100%"><option value="with">Tekneyle birlikte (doğru orantılı)</option><option value="against">Teknenin tersine</option><option value="free">Kendi başına (tekneden bağımsız)</option><option value="off">Sallanmasın</option></select></div>
+    <div class="field"><label>Sallantı miktarı (yukarı-aşağı) <output id="txtBobAmtV"></output></label><input type="range" id="txtBobAmt" min="0" max="60" value="8"></div>
+    <div class="field"><label>Sallantı hızı (sadece "kendi başına") <output id="txtBobSpdV"></output></label><input type="range" id="txtBobSpd" min="20" max="300" value="100"></div>
+    <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12.5px">Gelişmiş: başlangıç/bitiş yeri, boy, yükseklik</summary>
+      <div class="field"><label>Başlangıç yeri <output id="posAV"></output></label><input type="range" id="posA" min="-60" max="160" value="112"></div>
+      <div class="field"><label>Bitiş yeri <output id="posBV"></output></label><input type="range" id="posB" min="-60" max="160" value="-18"></div>
+      <div class="field"><label>Başlangıç boyu <output id="sizeAV"></output></label><input type="range" id="sizeA" min="10" max="300" value="100"></div>
+      <div class="field"><label>Bitiş boyu <output id="sizeBV"></output></label><input type="range" id="sizeB" min="10" max="300" value="100"></div>
+      <div class="field"><label>Başlangıç yüksekliği <output id="yAV"></output></label><input type="range" id="yA" min="-500" max="500" value="0"></div>
+      <div class="field"><label>Bitiş yüksekliği <output id="yBV"></output></label><input type="range" id="yB" min="-500" max="500" value="0"></div>
+      <div class="field"><label>Duran yazıda animasyon süresi <output id="animDurV"></output></label><input type="range" id="animDur" min="0.2" max="15" step="0.1" value="2"></div>
+    </details>
+  </div>
+</section>
+
+<div class="sec-title">🌉 Köprü ışıkları</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>💡 Köprünün ışıkları</h2><span class="mut" style="font-size:12px">Yakın gece sahnesi</span></div>
+    <div class="sub">🔵 Askı LED'leri (nokta nokta ışıklar)<label class="toggle">Açık <input type="checkbox" id="ledOn" checked></label></div>
+    <div class="field" style="margin-top:6px"><label>Parlaklık <output id="ledAmtV"></output></label><input type="range" id="ledAmt" min="0" max="200" value="100"></div>
+    <div class="field"><label>Boyut (ışığın büyüklüğü) <output id="ledSizeV"></output></label><input type="range" id="ledSize" min="50" max="300" value="100"></div>
+    <div class="field"><label>Hareket</label><select id="ledAnim" style="width:100%"><option value="sabit">Sabit (fotoğraftaki gibi)</option><option value="nefes">Nefes (hepsi birlikte söner-yanar)</option><option value="dalga">Dalga (köprü boyunca akar)</option><option value="parilti">Parıltı (rastgele göz kırpar)</option></select></div>
+    <div class="field"><label>Hareket miktarı <output id="ledAnimAmtV"></output></label><input type="range" id="ledAnimAmt" min="0" max="100" value="40"></div>
+    <div class="field"><label>Hareket hızı <output id="ledAnimSpdV"></output></label><input type="range" id="ledAnimSpd" min="10" max="400" value="100"></div>
+    <div class="field"><label>Renk</label><div class="row"><select id="ledColMode" style="flex:1"><option value="orig">Fotoğraftaki (beyaz-mavi)</option><option value="renk">Seçtiğim renk</option><option value="program">Kule ışığı programıyla birlikte</option></select><input type="color" id="ledCol" value="#ffffff" style="width:46px;height:34px;border:0;background:none;padding:0"></div></div>
+    <div class="sub">⚪ Korkuluk noktaları (yolun kenarı)<label class="toggle">Açık <input type="checkbox" id="deckOn" checked></label></div>
+    <div class="field" style="margin-top:6px"><label>Parlaklık <output id="deckAmtV"></output></label><input type="range" id="deckAmt" min="0" max="200" value="100"></div>
+    <div class="field"><label>Boyut (ışığın büyüklüğü) <output id="deckSizeV"></output></label><input type="range" id="deckSize" min="50" max="300" value="100"></div>
+    <div class="field"><label>Hareket</label><select id="deckAnim" style="width:100%"><option value="sabit">Sabit (fotoğraftaki gibi)</option><option value="nefes">Nefes (hepsi birlikte söner-yanar)</option><option value="dalga">Dalga (köprü boyunca akar)</option><option value="parilti">Parıltı (rastgele göz kırpar)</option></select></div>
+    <div class="field"><label>Hareket miktarı <output id="deckAnimAmtV"></output></label><input type="range" id="deckAnimAmt" min="0" max="100" value="40"></div>
+    <div class="field"><label>Hareket hızı <output id="deckAnimSpdV"></output></label><input type="range" id="deckAnimSpd" min="10" max="400" value="100"></div>
+    <div class="sub">🟡 Yol lambaları (direkler)<label class="toggle">Açık <input type="checkbox" id="lampOn" checked></label></div>
+    <div class="field" style="margin-top:6px"><label>Parlaklık <output id="lampAmtV"></output></label><input type="range" id="lampAmt" min="0" max="200" value="100"></div>
+    <div class="field"><label>Boyut (ışığın büyüklüğü) <output id="lampSizeV"></output></label><input type="range" id="lampSize" min="50" max="300" value="100"></div>
+    <div class="field"><label>Bozuk lamba titremesi <output id="lampFlkV"></output></label><input type="range" id="lampFlk" min="0" max="100" value="15"></div>
+    <div class="sub">🔴 Kırmızı ikaz ışıkları<label class="toggle">Açık <input type="checkbox" id="beaconOn" checked></label></div>
+    <div class="field" style="margin-top:6px"><label>Parlaklık <output id="beaconAmtV"></output></label><input type="range" id="beaconAmt" min="0" max="200" value="100"></div>
+    <div class="check"><span>Yanıp sönsün</span><input type="checkbox" id="beaconBlink" checked></div>
+    <div class="field" style="margin-top:2px"><label>Yanıp sönme süresi <output id="beaconPerV"></output></label><input type="range" id="beaconPer" min="5" max="40" value="15"></div>
+    <div class="check"><span>Tepedeki ve çatıdaki ikaz ışıkları da olsun</span><input type="checkbox" id="beaconExtra" checked></div>
+    <div class="hint">Işıklar fotoğraftan ayrıldı: %100'de fotoğrafın aynısıdır. Kapatınca arkası doğal kalır.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🎨 Kule ışığı renk programı</h2><div class="right"><span id="lightDot" style="width:22px;height:22px;border-radius:50%;display:inline-block;border:1px solid var(--line2)"></span><span class="mut num" id="lightInfo" style="font-size:12px"></span></div></div>
+    <div class="check" style="padding-top:0"><span>Işıklar renk değiştirsin (hepsi aynı anda)</span><input type="checkbox" id="lightCycle"></div>
+    <div class="field"><label>Renkten renge geçiş süresi <span class="v"><output id="lightFadeV"></output> sn</span></label><input type="range" id="lightFade" min="0" max="20" step="0.5" value="6"></div>
+    <div class="field"><label>Renk sırası ve her rengin kaç saniye kalacağı</label><div id="lightRows" style="display:flex;flex-direction:column;gap:6px"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="lightAdd">+ Renk ekle</button><button class="btn sm" id="lightDef" style="margin-left:auto">Varsayılan sıra</button></div>
+    <input type="hidden" id="lightPlan" value="ff1a1a:40,1f4dff:40,9b2cff:30,00d5ff:30,ffffff:30,18ff5a:25,ff2fa8:30">
+    <div class="hint">Program saate bağlı çalışır, OBS ve tarayıcıdaki oyun hep aynı renkte olur. Suya yansıyan ışık da aynı renge döner.</div>
+  </div>
+</section>
+
+<div class="sec-title">🏙️ Arka plan ve şehir</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>🏙️ Şehir hayatı</h2></div>
+    <div class="sub" style="margin-top:0">🏠 Evlerin lambaları</div>
+    <div class="check"><span>Arada bir lamba sönsün, sonra tekrar yansın</span><input type="checkbox" id="winOn" checked></div>
+    <div class="field" style="margin-top:2px"><label>Dakikada kaç lamba sönsün <output id="winRateV"></output></label><input type="range" id="winRate" min="0" max="40" value="4"></div>
+    <div class="check"><span>📺 Birkaç pencerede televizyon ışığı</span><input type="checkbox" id="winTv" checked></div>
+    <div class="sub">🚗 Araçlar (köprü, sahil yolu, tepe)<label class="toggle">Açık <input type="checkbox" id="carOn" checked></label></div>
+    <div class="field" style="margin-top:6px"><label>Trafik yoğunluğu <output id="carAmtV"></output></label><input type="range" id="carAmt" min="0" max="100" value="50"></div>
+    <div class="field"><label>Araç hızı <output id="carSpdV"></output></label><input type="range" id="carSpd" min="20" max="300" value="100"></div>
+    <div class="field"><label>Far / stop lambası parlaklığı <output id="carLightV"></output></label><input type="range" id="carLight" min="0" max="200" value="100"></div>
+    <div class="field"><label>Köprüdeki araçlar (Yeşil köprü sahnesi) <output id="vehV"></output></label><input type="range" id="veh" min="0" max="100" value="55"></div>
+    <div class="hint">Araçlar karanlıkta siyah gövdeli, sadece farları ve stopları görünür.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🌉 Sahne</h2></div>
+    <div class="field" style="margin-top:0"><label>Sahne</label><select id="scene" style="width:100%"><option value="gece">Yakın gece (Pexels)</option><option value="net">Net gece (Unsplash)</option><option value="kirmizi">Kırmızı kule (video)</option><option value="fsm">Yeşil köprü</option><option value="bogaz">Boğaz köprüsü (video)</option></select></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🎬 Özel video ve arka plan</h2></div>
+    <div class="field" style="margin-top:0"><label>Özel video (havai fişek yerine)</label><input type="file" id="fxFile" accept="video/*" class="file"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="playVideo" style="flex:1">▶ Oynat</button></div>
+    <div class="field"><label>Kendi arka planın</label><input type="file" id="bgFile" accept="video/*,image/*" class="file"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="bgReset" style="flex:1">Sahnenin kendi arka planı</button></div>
+  </div>
+</section>
+
+<div class="sec-title">🌊 Deniz, hava ve gökyüzü</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>🌦️ Hava durumu</h2></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="btn sm" data-wx="acik">☀️ Açık</button>
+      <button class="btn sm" data-wx="ruzgar">💨 Rüzgârlı</button>
+      <button class="btn sm" data-wx="dalgali">🌊 Çok dalgalı</button>
+      <button class="btn sm" data-wx="yagmur">🌧️ Yağmurlu</button>
+      <button class="btn sm" data-wx="saganak">☔ Sağanak</button>
+      <button class="btn sm" data-wx="firtina">⛈️ Fırtına</button>
+      <button class="btn sm" data-wx="kar">🌨️ Karlı</button>
+      <button class="btn sm" data-wx="tipi">❄️ Tipi</button>
+      <button class="btn sm" data-wx="sis">🌫️ Sisli</button>
+    </div>
+    <div class="field"><label>Hava</label><select id="wx" style="width:100%"><option value="acik">☀️ Açık</option><option value="ruzgar">💨 Rüzgârlı</option><option value="dalgali">🌊 Çok dalgalı</option><option value="yagmur">🌧️ Yağmurlu</option><option value="saganak">☔ Sağanak</option><option value="firtina">⛈️ Fırtına (şimşekli)</option><option value="kar">🌨️ Karlı</option><option value="tipi">❄️ Tipi</option><option value="sis">🌫️ Sisli</option></select></div>
+    <div class="field"><label>Hava şiddeti <output id="wxAmtV"></output></label><input type="range" id="wxAmt" min="0" max="200" value="100"></div>
+    <div class="field"><label>Rüzgâr yönü (sola ← → sağa) <output id="wxDirV"></output></label><input type="range" id="wxDir" min="-100" max="100" value="35"></div>
+    <div class="hint">Dalgalar, köpük, teknenin sallanması, yağmur/kar, sis ve şimşek birlikte değişir; geçiş birkaç saniyede yumuşakça olur. Yağmurda, karda ve siste lazer ışınları daha belirgin görünür. Kar yağınca korkuluğun üstü beyazlar. Deniz sesi açıksa yağmur, rüzgâr ve gök gürültüsü de duyulur.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🕰️ Saat (gökyüzü)</h2></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="btn sm" data-tod="aksam">🌇 Akşam üstü</button>
+      <button class="btn sm" data-tod="alaca">🌆 Alacakaranlık</button>
+      <button class="btn sm" data-tod="gece">🌃 Gece</button>
+      <button class="btn sm" data-tod="geceyarisi">🌑 Gece yarısı</button>
+      <button class="btn sm" data-tod="auto">⏱️ Otomatik</button>
+    </div>
+    <div class="field"><label>Saat</label><select id="tod" style="width:100%"><option value="gece">Gece</option><option value="aksam">Akşam üstü</option><option value="alaca">Alacakaranlık</option><option value="geceyarisi">Gece yarısı</option><option value="auto">Otomatik (bilgisayarın saatine göre)</option></select></div>
+    <div class="field"><label>Saat etkisi <output id="todAmtV"></output></label><input type="range" id="todAmt" min="0" max="150" value="100"></div>
+    <div class="hint">Otomatik: 15:30–17:00 akşam üstü, 17:00–18:30 yavaş yavaş kararır, sonra gece, 01:00'den sonra gece yarısı. Su ve korkuluk gökyüzünün rengini yansıtır.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🛥️ Tekne</h2></div>
+    <div class="field" style="margin-top:0"><label>Tekne sallantısı <output id="swayV"></output></label><input type="range" id="sway" min="0" max="400" value="170"></div>
+    <div class="check" style="margin-top:10px"><span>Tekne korkuluğu (ekranın altında)</span><input type="checkbox" id="rail" checked></div>
+    <div class="field"><label>Korkuluk yüksekliği <output id="railYV"></output></label><input type="range" id="railY" min="1300" max="1900" value="1640"></div>
+    <div class="field"><label>Korkuluk açısı (teknenin burnu) <output id="railTiltV"></output></label><input type="range" id="railTilt" min="-12" max="12" value="0"></div>
+    <div class="field"><label>Korkuluk bulanıklığı (odak dışı) <output id="railBlurV"></output></label><input type="range" id="railBlur" min="0" max="12" value="3"></div>
+  </div>
+</section>
+
+<div class="sec-title">🎥 Kamera ve görüntü</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>🎞️ Gerçekçilik (telefon kamerası)</h2></div>
+    <div class="field" style="margin-top:0"><label>El titremesi <output id="camShakeV"></output></label><input type="range" id="camShake" min="0" max="100" value="15"></div>
+    <div class="field"><label>Kamera greni (gece karıncalanması) <output id="grainV"></output></label><input type="range" id="grain" min="0" max="100" value="22"></div>
+    <div class="field"><label>Kenar kararması (vinyet) <output id="vignetteV"></output></label><input type="range" id="vignette" min="0" max="100" value="35"></div>
+    <div class="hint">Tekne sallantısı "Tekne" kartında. Hepsi biraz açıkken görüntü gerçek bir telefon çekimi gibi durur, çok açınca yapay görünür.</div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>🎥 Kamera açısı</h2></div>
+    <div class="hint" style="margin-top:0">Kamera fotoğrafın üstünde gerçekten kayar, görüntü esnemez. Fotoğrafın kenarına gelince durur. Daha fazla kaydırmak için önce biraz yakınlaştır. En/boy: %100'ün üstü genişletir, altı uzatır (boyu büyütür). Yazı ve deniz görüntüyle birlikte kayar, her sahne için ayrı kaydedilir.</div>
+    <div class="field"><label>Sağa / sola <output id="camXV"></output></label><input type="range" id="camX" min="-50" max="50" value="0"></div>
+    <div class="field"><label>Yukarı / aşağı <output id="camYV"></output></label><input type="range" id="camY" min="-50" max="50" value="0"></div>
+    <div class="field"><label>Yakınlaştırma <output id="camZV"></output></label><input type="range" id="camZ" min="100" max="250" value="100"></div>
+    <div class="field"><label>En / boy oranı (sağa: geniş, sola: uzun) <output id="camAspV"></output></label><input type="range" id="camAsp" min="70" max="140" value="100"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="camReset" style="flex:1">Kamerayı sıfırla</button></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>📐 Köprüye oturtma</h2></div>
+    <div class="check" style="padding-top:0"><span>📱 Telefon güvenli alanını göster</span><input type="checkbox" id="safeShow"></div>
+    <div class="check"><span>Ayar modu (A/B noktalarını oyun ekranında sürükle)</span><input type="checkbox" id="calib"></div>
+    <div class="field"><label>Yazı boyu, A ucu <output id="hAV"></output></label><input type="range" id="hA" min="10" max="160" value="46"></div>
+    <div class="field"><label>Yazı boyu, B ucu <output id="hBV"></output></label><input type="range" id="hB" min="6" max="160" value="27"></div>
+    <div style="display:none"><input type="range" id="uc" min="0" max="100" step="0.5" value="40"></div>
+    <div class="field"><label>Su çizgisi <output id="wyV"></output></label><input type="range" id="wy" min="0" max="1920" value="1108"></div>
+    <div class="check"><span>🌉 Yazı köprünün alnından taşmasın (üstte kalan kısmı gökyüzüne yazılmaz)</span><input type="checkbox" id="deckClip" checked></div>
+    <div class="field"><label>Köprü alnının üst kenarı <output id="deckEdgeV"></output></label><input type="range" id="deckEdge" min="10" max="200" value="95"></div>
+    <div class="check"><span>🌉 Köprünün alt kenarının altında yazı görünmesin (ışık oradan gökyüzüne gider)</span><input type="checkbox" id="botClip" checked></div>
+    <div class="field"><label>Köprünün alt kenarı <output id="deckBotV"></output></label><input type="range" id="deckBot" min="0" max="400" value="75"></div>
+    <div class="check"><span>↪ Taşan kısım kenardan kırılıp korkuluğa vursun</span><input type="checkbox" id="foldOn" checked></div>
+    <div class="field"><label>Kırılan kısmın basıklığı (az = daha yassı) <output id="foldKV"></output></label><input type="range" id="foldK" min="5" max="100" value="40"></div>
+    <div class="field"><label>Kırılma açısı <output id="foldAngV"></output></label><input type="range" id="foldAng" min="-60" max="60" value="20"></div>
+    <div class="field"><label>Kırılan kısmın parlaklığı <output id="foldAmtV"></output></label><input type="range" id="foldAmt" min="0" max="150" value="80"></div>
+    <div class="field"><label>Korkuluğun yüksekliği (bunun üstü gökyüzü) <output id="foldHV"></output></label><input type="range" id="foldH" min="5" max="120" value="35"></div>
+    <div class="hint" style="margin-top:4px">Ayar modunu açınca kırmızı kesikli çizgi görünür: onu korkuluğun hemen altına, köprünün üst kenarına oturt. Çizginin üstüne çıkan harf parçası görünmez, tıpkı gerçek projektörde olduğu gibi.</div>
+    <div class="field"><label>Yazı eğimi (köprünün altına yatık) <output id="tiltV"></output></label><input type="range" id="tilt" min="-60" max="60" value="0"></div>
+    <div class="hint" style="margin-top:4px">Eğimi artırınca harfler yatar, gövdenin altına boyanmış gibi durur. Yazı boyunu biraz küçültürsen daha da gerçekçi olur.</div>
+    <div class="field"><label>A ucu (sol) yatay <output id="axV"></output></label><input type="range" id="ax" min="-300" max="1380" value="0"></div>
+    <div class="field"><label>A ucu (sol) dikey <output id="ayV"></output></label><input type="range" id="ay" min="0" max="1920" value="800"></div>
+    <div class="field"><label>B ucu (sağ) yatay <output id="bxV"></output></label><input type="range" id="bx" min="-300" max="1380" value="1000"></div>
+    <div class="field"><label>B ucu (sağ) dikey <output id="byV"></output></label><input type="range" id="by" min="0" max="1920" value="900"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="calReset" style="flex:1">Varsayılana dön</button></div>
+  </div>
+</section>
+
+<div class="sec-title">🔊 Ses</div>
+<section class="grid">
+  <div class="card">
+    <div class="ch"><h2>🔊 Ses</h2><div class="right"><label class="toggle">Açık <input type="checkbox" id="seaSound"></label></div></div>
+    <div class="field" style="margin-top:0"><label>Genel ses <output id="seaVolV"></output></label><input type="range" id="seaVol" min="0" max="100" value="22"></div>
+    <div class="check" style="margin-top:6px"><span>Ses sadece yayın ekranında çalsın (OBS ve KopruLazer uygulaması; panel ve tarayıcıda sessiz)</span><input type="checkbox" id="seaObsOnly"></div>
+    <div class="sub">Katmanlar</div>
+    <div class="field" style="margin-top:6px"><label>🌊 Açık deniz (derin dalga uğultusu, kıyı sesi yok) <output id="sndWaterV"></output></label><input type="range" id="sndWater" min="0" max="200" value="100"></div>
+    <div class="field"><label>🚤 Tekneye vuran su <output id="sndHullV"></output></label><input type="range" id="sndHull" min="0" max="200" value="70"></div>
+    <div class="field"><label>💨 Rüzgâr (uğultu, ıslık) <output id="sndWindV"></output></label><input type="range" id="sndWind" min="0" max="200" value="60"></div>
+    <div class="field"><label>🏙️ Uzaktaki şehir uğultusu <output id="sndCityV"></output></label><input type="range" id="sndCity" min="0" max="200" value="40"></div>
+    <div class="field"><label>🎙️ Telefon mikrofonu hışırtısı <output id="sndMicV"></output></label><input type="range" id="sndMic" min="0" max="200" value="60"></div>
+    <div class="field"><label>🚢 Uzaktan vapur düdüğü (ara sıra) <output id="sndHornV"></output></label><input type="range" id="sndHorn" min="0" max="200" value="50"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="hornNow" style="flex:1">🚢 Düdüğü şimdi çal</button></div>
+    <div class="hint">Hepsi kodla üretilir, tekrar ettiği belli olmaz. Hava durumu yağmur ve fırtınayı kendi ekler. Senin mikrofonun bu seslerle yayında karışır.</div>
+  </div>
+</section>
+</details>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const API = '/api/';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let toastT;
+function flash(msg, err) { const t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 1700); }
+const post = (url, data) => fetch(API + url, { method: 'POST', body: JSON.stringify(data || {}) })
+  .then(r => r.json()).then(j => { if (j && j.stage) render(j); return j; })
+  .catch(() => { flash('Sunucuya ulaşılamadı, siyah pencere açık mı?', true); });
+const cmd = c => post('cmd', c);
+const SEA_DEF = { seaLen: 100, seaSpd: 100, seaDirA: 0, seaSharp: 100, seaRip: 100, seaFar: 100, seaFarSz: 100, seaShine: 100, seaFoam: 100, seaHaze: 100, seaEdge: 10 };
+
+// ---------- mesh: the wire box in the game window ----------
+let meshOn = false, meshHold = 0;
+const meshUi = on => { $('meshBtn').classList.toggle('on', on); $('meshBtn').textContent = on ? '✓ Bitti' : '📐 Mesh ayarla'; };
+$('meshBtn').onclick = () => {
+  meshOn = !meshOn; meshUi(meshOn); meshHold = Date.now() + 2000;
+  cmd({ type: 'mesh', on: meshOn });
+  flash(meshOn ? '📐 Oyun penceresinde kutuyu köprüye sürükle' : '✓ Yazının yeri kaydedildi');
+};
+$('seaReset').onclick = () => { for (const k in SEA_DEF) { $(k).value = SEA_DEF[k]; lastTouch[k] = Date.now(); cmd({ type: 'set', id: k, value: String(SEA_DEF[k]) }); } labels(); flash('↺ Dalgalar ilk haline döndü'); };
+$('meshReset').onclick = () => { if (confirm('Yazının yeri bu sahnenin ilk ayarına dönsün mü?')) { $('calReset').click(); flash('↺ Sıfırlandı'); } };
+$('more').open = localStorage.getItem('kopruMore') === '1';
+$('more').addEventListener('toggle', () => { try { localStorage.setItem('kopruMore', $('more').open ? '1' : ''); } catch (_) {} });
+const stage = (act, data) => post('stage/' + act, data);
+const tt = (act, data) => post('tt/' + act, data);
+
+// ---------- photo / video of a text: ticked when it is approved ----------
+const CAPK = { man: 'kopruCapMan', def: 'kopruCapDef' };
+const capGet = k => { try { return Object.assign({ foto: false, video: false }, JSON.parse(localStorage.getItem(CAPK[k]) || '{}')); } catch (_) { return { foto: false, video: false }; } };
+const capSet = (k, v) => { try { localStorage.setItem(CAPK[k], JSON.stringify(v)); } catch (_) {} };
+function capBox(box, init, onChange) {       // two tick buttons; returns a getter
+  const v = Object.assign({}, init);
+  box.querySelectorAll('.ct').forEach(b => {
+    b.classList.toggle('on', !!v[b.dataset.c]);
+    b.onclick = e => { e.preventDefault(); v[b.dataset.c] = !v[b.dataset.c]; b.classList.toggle('on', v[b.dataset.c]); if (onChange) onChange(Object.assign({}, v)); };
+  });
+  return () => Object.assign({}, v);
+}
+const capHtml = '<button class="ct" data-c="foto">📸 Resmini al</button><button class="ct" data-c="video">🎥 Videosunu al</button>';
+const capIcons = c => c ? (c.foto ? '📸' : '') + (c.video ? '🎥' : '') : '';
+const manCap = capBox($('manCap'), capGet('man'), v => capSet('man', v));
+capBox($('defCap'), capGet('def'), v => capSet('def', v));
+$('openRec').onclick = () => post('capture/open').then(j => { if (j && j.error) flash('Klasör açılamadı', true); });
+
+// ---------------- game look settings (go straight to the game) ----------------
+const SET_IDS = ['scene', 'waterType', 'veh', 'wave', 'color', 'spd', 'hold', 'glow', 'beam', 'refl', 'textStyle', 'beamType', 'scrollSpd', 'motion', 'repeat', 'posA', 'posB', 'fsz', 'sizeA', 'sizeB', 'yA', 'yB', 'animDur', 'font', 'spacing', 'typeOn', 'autoFit', 'fitA', 'fitB', 'seaSound', 'seaVol', 'seaObsOnly', 'head', 'idleText', 'calib', 'safeShow', 'hA', 'hB', 'uc', 'wy', 'flicker', 'winClip', 'lightCycle', 'lightFade', 'lightPlan', 'seaRough', 'seaLen', 'seaSpd', 'seaDirA', 'seaSharp', 'seaRip', 'seaFar', 'seaFarSz', 'seaShine', 'seaFoam', 'seaHaze', 'seaEdge', 'sway', 'rail', 'railY', 'railTilt', 'railBlur', 'tod', 'todAmt', 'wx', 'wxAmt', 'wxDir', 'tilt', 'ax', 'ay', 'bx', 'by', 'camX', 'camY', 'camZ', 'camAsp',
+  'ledOn', 'ledAmt', 'ledSize', 'ledAnim', 'ledAnimAmt', 'ledAnimSpd', 'ledColMode', 'ledCol', 'deckOn', 'deckAmt', 'deckSize', 'deckAnim', 'deckAnimAmt', 'deckAnimSpd', 'lampOn', 'lampAmt', 'lampSize', 'lampFlk', 'beaconOn', 'beaconAmt', 'beaconBlink', 'beaconPer', 'beaconExtra', 'winOn', 'winRate', 'winTv', 'carOn', 'carAmt', 'carSpd', 'carLight', 'txtBob', 'txtBobAmt', 'txtBobSpd', 'grain', 'vignette', 'camShake', 'sndWater', 'sndWind', 'sndCity', 'sndMic', 'sndHorn', 'laserGap', 'laserDots', 'laserRoll', 'sndHull', 'deckClip', 'deckEdge', 'botClip', 'deckBot', 'foldOn', 'foldK', 'foldAng', 'foldAmt', 'foldH'];
+const PROF_IDS = ['profOn', 'fszL', 'fszS', 'fszR', 'angL', 'angS', 'angR'];
+const CAL = ['hA', 'hB', 'uc', 'wy', 'tilt', 'ax', 'ay', 'bx', 'by', 'camX', 'camY', 'camZ', 'camAsp'];
+const pct = v => v + '%';
+const LABEL = { seaLen: pct, seaSpd: pct, seaDirA: v => v + '°', seaSharp: pct, seaRip: pct, seaFar: pct, seaFarSz: pct, seaShine: pct, seaFoam: pct, seaHaze: pct, seaEdge: v => v + ' px', laserGap: pct, laserDots: pct, laserRoll: pct, deckEdge: pct, deckBot: pct, foldK: pct, foldAng: v => v + '°', foldAmt: pct, foldH: pct, veh: pct, wave: pct, spd: v => v + ' harf/sn', glow: pct, beam: pct, refl: pct, scrollSpd: v => v, posA: pct, posB: pct, fsz: pct, sizeA: pct, sizeB: pct, spacing: pct, fitA: pct, fitB: pct, seaVol: pct, yA: v => v, yB: v => v, animDur: v => v + ' sn', hA: v => v, hB: v => v, wy: v => v, flicker: pct, lightFade: v => v, seaRough: pct, sway: pct, railY: v => v, railTilt: v => v + '°', railBlur: v => v, todAmt: pct, wxAmt: pct, wxDir: v => v, tilt: v => v + '°', ax: v => v, ay: v => v, bx: v => v, by: v => v, camX: v => v, camY: v => v, camZ: pct, camAsp: pct,
+  ledAmt: pct, ledSize: pct, ledAnimAmt: pct, ledAnimSpd: pct, deckAmt: pct, deckSize: pct, deckAnimAmt: pct, deckAnimSpd: pct, lampAmt: pct, lampSize: pct, lampFlk: pct, beaconAmt: pct, beaconPer: v => (v / 10).toFixed(1) + ' sn',
+  winRate: v => v + ' / dk', carAmt: pct, carSpd: pct, carLight: pct, txtBobAmt: v => v + ' px', txtBobSpd: pct, grain: pct, vignette: pct, camShake: pct,
+  sndWater: pct, sndHull: pct, sndWind: pct, sndCity: pct, sndMic: pct, sndHorn: pct };
+const val = el => el.type === 'checkbox' ? el.checked : el.value;
+function labels() { for (const k in LABEL) { const o = $(k + 'V'); if (o) o.textContent = LABEL[k]($(k).value); } }
+const lastTouch = {};
+fetch(API + 'store', { cache: 'no-store' }).then(r => r.json()).then(st => {
+  const v = st.v || {};
+  for (const id of SET_IDS) if (id in v) { const el = $(id); el.type === 'checkbox' ? el.checked = v[id] : el.value = v[id]; }
+  if (st.scene) $('scene').value = st.scene;
+  for (const id of PROF_IDS) if (id in v) PROF[id] = v[id]; else if (id.startsWith('fsz') && v.fsz != null) PROF[id] = v.fsz;
+  syncProf();
+  labels(); buildLightRows();
+}).catch(() => {});
+// every scene keeps its own punto/angles, water, railing and text window: after a switch, show that scene's values
+$('scene').addEventListener('change', () => setTimeout(() => fetch(API + 'store', { cache: 'no-store' }).then(r => r.json()).then(st => {
+  const v = st.v || {};
+  for (const id of ['waterType', 'rail', 'fitA', 'fitB']) if (id in v) { const el = $(id); el.type === 'checkbox' ? el.checked = v[id] : el.value = v[id]; }
+  for (const id of PROF_IDS) if (id in v) PROF[id] = v[id];
+  syncProf(); labels();
+}).catch(() => {}), 1500));
+for (const id of SET_IDS) {
+  const el = $(id), ev = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+  el.addEventListener(ev, () => { lastTouch[id] = Date.now(); labels(); cmd({ type: 'set', id, value: val(el) }); });
+}
+const PRESETS = {
+  video:    { motion: 'left', repeat: 'loop', winClip: true, fitA: 4, fitB: 62, scrollSpd: 130, font: 'montserrat', textStyle: 'outline', beamType: 'vertical', spacing: 10, flicker: 60, typeOn: false, sizeA: 100, sizeB: 100, yA: 0, yB: 0, color: '#3dff6a' },
+  left:     { motion: 'left', posA: 112, posB: -18, sizeA: 100, sizeB: 100, yA: 0, yB: 0, repeat: 'loop', winClip: false },
+  right:    { motion: 'right', posA: -18, posB: 112, sizeA: 100, sizeB: 100, yA: 0, yB: 0, repeat: 'loop', winClip: false },
+  static:   { motion: 'static', posA: 55, posB: 55, sizeA: 100, sizeB: 100, yA: 0, yB: 0 },
+  pingpong: { motion: 'pingpong', posA: 30, posB: 80, sizeA: 100, sizeB: 100, yA: 0, yB: 0, repeat: 'loop' },
+  grow:     { motion: 'static', posA: 55, sizeA: 20, sizeB: 100, yA: 0, yB: 0, animDur: 2.5 },
+  rise:     { motion: 'static', posA: 55, sizeA: 100, sizeB: 100, yA: -250, yB: 0, animDur: 2 },
+};
+document.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => {
+  $('wx').value = b.dataset.wx; lastTouch.wx = Date.now();
+  cmd({ type: 'set', id: 'wx', value: b.dataset.wx }); flash(b.textContent.trim() + ' ✓');
+});
+document.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => {
+  $('tod').value = b.dataset.tod; lastTouch.tod = Date.now();
+  cmd({ type: 'set', id: 'tod', value: b.dataset.tod }); flash(b.textContent.trim() + ' ✓');
+});
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+  for (const [id, v] of Object.entries(PRESETS[b.dataset.preset])) {
+    const el = $(id); if (el.type === 'checkbox') el.checked = v; else el.value = v; lastTouch[id] = Date.now();
+    cmd({ type: 'set', id, value: v });
+  }
+  labels(); flash('Uygulandı ✓');
+});
+$('hornNow').onclick = () => { cmd({ type: 'horn' }); flash('🚢 Düdük çalıyor (ses açıksa)'); };
+$('reloadGame').onclick = () => { if (confirm('OBS dahil tüm oyun ekranları yeniden yüklensin mi? (1-2 saniye kararır)')) { cmd({ type: 'reload' }); flash('Oyun ekranları yenileniyor'); } };
+// ---------------- bridge light programme ----------------
+const LIGHT_DEF = 'ff1a1a:40,1f4dff:40,9b2cff:30,00d5ff:30,ffffff:30,18ff5a:25,ff2fa8:30';
+const parsePlan = str => String(str || '').split(',').map(x => x.trim().match(/^#?([0-9a-f]{6})\s*:\s*([\d.]+)$/i)).filter(Boolean).map(m => ({ c: '#' + m[1].toLowerCase(), s: +m[2] })).filter(p => p.s > 0);
+function sendPlan() {
+  const rows = [...document.querySelectorAll('#lightRows .lrow')].map(r => r.querySelector('input[type=color]').value.slice(1) + ':' + Math.max(1, +r.querySelector('input[type=number]').value || 1));
+  $('lightPlan').value = rows.join(',');
+  lastTouch.lightPlan = Date.now();
+  clearTimeout(sendPlan.tm); sendPlan.tm = setTimeout(() => cmd({ type: 'set', id: 'lightPlan', value: $('lightPlan').value }), 250);
+}
+function lightRow(p) {
+  const d = document.createElement('div'); d.className = 'row lrow';
+  d.innerHTML = `<input type="color" style="width:46px;height:34px;border:0;background:none;padding:0"><input type="number" min="1" style="width:90px"><span class="mut">sn</span><button class="btn sm ico red" title="sil" style="margin-left:auto">✕</button>`;
+  d.querySelector('input[type=color]').value = p.c; d.querySelector('input[type=number]').value = p.s;
+  d.querySelectorAll('input').forEach(i => i.addEventListener('input', sendPlan));
+  d.querySelector('button').onclick = () => { if (document.querySelectorAll('#lightRows .lrow').length > 1) { d.remove(); sendPlan(); } };
+  return d;
+}
+function buildLightRows() {
+  const plan = parsePlan($('lightPlan').value); $('lightRows').innerHTML = '';
+  (plan.length ? plan : parsePlan(LIGHT_DEF)).forEach(p => $('lightRows').appendChild(lightRow(p)));
+}
+$('lightAdd').onclick = () => { $('lightRows').appendChild(lightRow({ c: '#ffb020', s: 30 })); sendPlan(); };
+$('lightDef').onclick = () => { $('lightPlan').value = LIGHT_DEF; buildLightRows(); sendPlan(); flash('Varsayılan renk sırası ✓'); };
+const NAMES_C = { ff1a1a: 'kırmızı', '1f4dff': 'mavi', '9b2cff': 'mor', '00d5ff': 'turkuaz', ffffff: 'beyaz', '18ff5a': 'yeşil', ff2fa8: 'pembe', ffc21a: 'sarı' };
+(function lightTick() {   // same clock as the game: shows the colour the bridge has right now
+  const plan = parsePlan($('lightPlan').value);
+  if (plan.length && $('lightCycle').checked) {
+    const total = plan.reduce((a, p) => a + p.s, 0); let t = (Date.now() / 1000) % total, i = 0;
+    while (t >= plan[i].s) { t -= plan[i].s; i++; }
+    $('lightDot').style.background = plan[i].c; $('lightDot').style.boxShadow = '0 0 12px ' + plan[i].c;
+    $('lightInfo').textContent = (NAMES_C[plan[i].c.slice(1)] || plan[i].c) + ' · ' + Math.ceil(plan[i].s - t) + ' sn';
+  } else { $('lightDot').style.background = 'transparent'; $('lightDot').style.boxShadow = 'none'; $('lightInfo').textContent = 'kapalı'; }
+  setTimeout(lightTick, 500);
+})();
+buildLightRows();
+$('calReset').onclick = () => { CAL.forEach(k => lastTouch[k] = 0); cmd({ type: 'calReset' }); };
+$('camReset').onclick = () => { for (const [k, v] of [['camX', 0], ['camY', 0], ['camZ', 100], ['camAsp', 100]]) { $(k).value = v; lastTouch[k] = Date.now(); cmd({ type: 'set', id: k, value: v }); } labels(); };
+$('bgReset').onclick = () => { $('bgFile').value = ''; cmd({ type: 'bgReset' }); };
+async function upload(file) {
+  flash('Yükleniyor… ' + file.name);
+  const r = await fetch(API + 'upload?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+  const j = await r.json(); if (!j.url) throw new Error('yükleme'); flash('Yüklendi ✓'); return j.url;
+}
+let fxUrl = null;
+$('fxFile').addEventListener('change', async e => { const f = e.target.files[0]; fxUrl = null; if (f) try { fxUrl = await upload(f); } catch (_) { flash('Video yüklenemedi', true); } });
+$('playVideo').onclick = () => { cmd({ type: 'video', url: fxUrl, by: '' }); flash('Video oynatılıyor'); };
+$('bgFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const url = await upload(f); cmd({ type: 'bg', url, video: f.type.startsWith('video') }); } catch (_) { flash('Yüklenemedi', true); } });
+
+// ---------------- the bridge line ----------------
+$('bigSkip').onclick = () => { stage('skip').then(j => { if (j && j.stage && !j.stage.waiting.length) flash('Sıradakine geçildi'); }); flash('⏭ Geçiliyor'); };
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
+  e.preventDefault(); $('bigSkip').click();
+});
+$('qClear').onclick = () => { stage('clear'); flash('Sıra boşaltıldı'); };
+const addMan = now => { const t = $('manText').value.trim(); if (!t) return $('manText').focus(); const cap = manCap(); stage('add', { text: t, now, cap }); $('manText').value = ''; flash((now ? '⚡ Hemen yazılıyor' : 'Sıraya eklendi ✓') + (capIcons(cap) ? ' · ' + capIcons(cap) + ' kaydedilecek' : '')); };
+$('manAdd').onclick = () => addMan(false); $('manNow').onclick = () => addMan(true);
+$('manText').addEventListener('keydown', e => { if (e.key === 'Enter') addMan(false); });
+
+// ---------------- quick strip under the write box (mirrors the settings below) ----------------
+const setMain = (id, v) => { const el = $(id); el.value = v; lastTouch[id] = Date.now(); labels(); cmd({ type: 'set', id, value: v }); };
+document.querySelectorAll('#qMotion [data-p]').forEach(b => b.onclick = () => {
+  setMain('motion', b.dataset.p);
+  if (b.dataset.p !== 'static') setMain('repeat', 'loop');
+  syncQuick(); flash(b.textContent.trim() + ' ✓');
+});
+document.querySelectorAll('[data-q]').forEach(el => el.addEventListener('input', () => {
+  setMain(el.dataset.q, el.value); syncQuick();
+}));
+document.querySelectorAll('#qSw [data-c]').forEach(b => b.onclick = () => { setMain('color', b.dataset.c); syncQuick(); });
+// ---- per-direction punto / angle (the game keeps them; the active direction's pair is used) ----
+const PROF = { profOn: true, fszL: 100, fszS: 100, fszR: 100, angL: 0, angS: 0, angR: 0 };
+const PLIM = k => k.startsWith('fsz') ? [30, 300] : [-45, 45];
+const motionKey = m => m === 'left' ? 'L' : m === 'right' ? 'R' : 'S';
+function setProf(k, v) {
+  const [lo, hi] = PLIM(k); v = Math.max(lo, Math.min(hi, Math.round(+v)));
+  PROF[k] = v; lastTouch[k] = Date.now();
+  clearTimeout(setProf['t' + k]); setProf['t' + k] = setTimeout(() => cmd({ type: 'set', id: k, value: v }), 40);
+  if (!PROF.profOn) { PROF.profOn = true; cmd({ type: 'set', id: 'profOn', value: true }); }
+  syncProf();
+}
+function syncProf() {
+  for (const k of ['fszL', 'fszS', 'fszR', 'angL', 'angS', 'angR']) {
+    const v = +PROF[k], o = document.querySelector(`[data-v="${k}"]`), r = document.querySelector(`[data-pr="${k}"]`);
+    if (o) o.textContent = k.startsWith('fsz') ? v + '%' : (v > 0 ? '+' : '') + v + '°';
+    if (r && r !== document.activeElement) r.value = v;
+  }
+  const mk = motionKey($('motion').value);
+  document.querySelectorAll('#prof .pc').forEach(c => c.classList.toggle('on', motionKey(c.dataset.m) === mk));
+}
+document.querySelectorAll('#prof [data-pr]').forEach(r => r.addEventListener('input', () => setProf(r.dataset.pr, r.value)));
+document.querySelectorAll('#prof .stp button').forEach(b => b.onclick = e => { e.stopPropagation(); setProf(b.dataset.k, +PROF[b.dataset.k] + +b.dataset.d); });
+document.querySelectorAll('#prof [data-v^="ang"]').forEach(o => o.ondblclick = e => { e.stopPropagation(); setProf(o.dataset.v, 0); });
+document.querySelectorAll('#prof .pc').forEach(c => {
+  c.onclick = e => {   // a click on the card (not on its controls) switches to that direction
+    if (e.target.closest('button, input')) return;
+    const m = c.dataset.m; if ($('motion').value === m) return;
+    setMain('motion', m); if (m !== 'static') setMain('repeat', 'loop'); syncQuick(); flash(c.querySelector('.ph span').textContent + ' ✓');
+  };
+  c.addEventListener('wheel', e => {   // wheel = punto, shift+wheel = angle
+    e.preventDefault();
+    const k = motionKey(c.dataset.m), up = (e.deltaY || e.deltaX) < 0;
+    if (e.shiftKey) setProf('ang' + k, +PROF['ang' + k] + (up ? 1 : -1)); else setProf('fsz' + k, +PROF['fsz' + k] + (up ? 5 : -5));
+  }, { passive: false });
+});
+$('qFit').onclick = () => { setChk('autoFit', !$('autoFit').checked); syncQuick(); flash($('autoFit').checked ? '📏 Sığdırma açık' : 'Sığdırma kapalı · punto serbest'); };
+$('fitOff').onclick = () => { setChk('autoFit', false); syncQuick(); flash('Sığdırma kapalı · punto serbest'); };
+function syncQuick() {
+  syncProf();
+  $('qFit').classList.toggle('on', $('autoFit').checked);
+  const m = $('motion').value;
+  document.querySelectorAll('#qMotion [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === m));
+  document.querySelectorAll('[data-q]').forEach(el => { if (el !== document.activeElement) el.value = $(el.dataset.q).value; });
+  document.querySelectorAll('[data-qv]').forEach(o => { const id = o.dataset.qv; o.textContent = id === 'scrollSpd' ? $(id).value : $(id).value + '%'; });
+  const c = $('color').value.toLowerCase();
+  document.querySelectorAll('#qSw [data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+}
+// bridge colours: 🌈 = my colour sequence, a swatch = that colour all the time
+const setChk = (id, on) => { $(id).checked = on; lastTouch[id] = Date.now(); cmd({ type: 'set', id, value: on }); };
+document.querySelectorAll('#qBr [data-plan]').forEach(b => b.onclick = () => {
+  const plan = b.dataset.plan === 'all' ? LIGHT_DEF : b.dataset.plan + ':60';
+  $('lightPlan').value = plan; buildLightRows(); lastTouch.lightPlan = Date.now(); cmd({ type: 'set', id: 'lightPlan', value: plan });
+  if (!$('lightCycle').checked) setChk('lightCycle', true);
+  syncQuick(); flash(b.dataset.plan === 'all' ? '🌈 Renklerim sırayla dönüyor' : 'Köprü ' + (NAMES_C[b.dataset.plan] || '') + ' ✓');
+});
+$('qLed').onclick = () => { setMain('ledColMode', $('ledColMode').value === 'program' ? 'orig' : 'program'); syncQuick(); };
+$('qCyc').onclick = () => { setChk('lightCycle', !$('lightCycle').checked); syncQuick(); flash($('lightCycle').checked ? 'Köprü renkleri açık' : 'Köprü renkleri kapalı'); };
+// ⟳ loop: all 8 bridge colours in turn, each for N seconds; press again to stop
+const LOOP_COLS = ['ff1a1a', '1f4dff', '9b2cff', '00d5ff', 'ffffff', '18ff5a', 'ff2fa8', 'ffc21a'];
+try { const v = +localStorage.getItem('kopruLoopSec'); if (v >= 2) $('qLoopSec').value = v; } catch (_) {}
+const loopSec = () => Math.max(2, Math.min(600, Math.round(+$('qLoopSec').value || 20)));
+const loopPlan = () => LOOP_COLS.map(c => c + ':' + loopSec()).join(',');
+const isLooping = () => $('lightCycle').checked && parsePlan($('lightPlan').value).length === LOOP_COLS.length && parsePlan($('lightPlan').value).every((p, i) => p.c.slice(1) === LOOP_COLS[i]);
+function startLoop() {
+  const plan = loopPlan();
+  $('lightPlan').value = plan; buildLightRows(); lastTouch.lightPlan = Date.now(); cmd({ type: 'set', id: 'lightPlan', value: plan });
+  if (!$('lightCycle').checked) setChk('lightCycle', true);
+}
+$('qLoop').onclick = () => {
+  if (isLooping()) { setChk('lightCycle', false); flash('⟳ Renk döngüsü durdu'); }
+  else { startLoop(); flash(`⟳ 8 renk döngüde · her biri ${loopSec()} sn`); }
+  syncBridgeQuick();
+};
+$('qLoopSec').addEventListener('input', () => {
+  try { localStorage.setItem('kopruLoopSec', loopSec()); } catch (_) {}
+  clearTimeout($('qLoopSec').tm); $('qLoopSec').tm = setTimeout(() => { if (isLooping()) { startLoop(); flash(`⟳ Her renk ${loopSec()} sn`); } }, 500);
+});
+function syncBridgeQuick() {
+  $('qLoop').classList.toggle('on', isLooping());
+  const plan = parsePlan($('lightPlan').value), on = $('lightCycle').checked;
+  const cur = plan.map(p => p.c.slice(1) + ':' + p.s).join(',');
+  document.querySelectorAll('#qBr [data-plan]').forEach(b => b.classList.toggle('on', on && (b.dataset.plan === 'all' ? cur === LIGHT_DEF : plan.length === 1 && plan[0].c.slice(1) === b.dataset.plan)));
+  $('qLed').classList.toggle('on', $('ledColMode').value === 'program');
+  $('qCyc').classList.toggle('on', on);
+}
+syncQuick(); syncBridgeQuick(); setInterval(() => { syncQuick(); syncBridgeQuick(); }, 700);
+
+// ---------------- TikTok settings ----------------
+const CFG_SLIDERS = { freeEvery: 'freeEvery', freeMinWatch: 'freeMinWatch', showSec: 'showSec', busySec: 'busySec', busyViewers: 'busyViewers', fastWindow: 'fastWindow', minSec: 'minSec', nameDelay: 'nameDelay', cooldown: 'cooldown', maxQueue: 'maxQueue', maxLen: 'maxLen' };
+const cfgLabel = id => { const o = $(id + 'V'); if (!o) return; o.textContent = id === 'fastWindow' ? (+$(id).value ? $(id).value + ' dk' : 'kapalı') : $(id).value; };
+for (const id in CFG_SLIDERS) {
+  $(id).addEventListener('input', () => {
+    cfgLabel(id); lastTouch['cfg_' + id] = Date.now();
+    clearTimeout($(id).tm); $(id).tm = setTimeout(() => tt('cfg', { [CFG_SLIDERS[id]]: +$(id).value }), 120);
+  });
+}
+const perEx = () => { const n = +$('coinsPerRight').value || 50; $('perEx').textContent = `${n} jeton = 1 hak · ${n * 2} jeton = 2 hak`; };
+$('coinsPerRight').addEventListener('input', () => { perEx(); lastTouch.cfg_coins = Date.now(); clearTimeout($('coinsPerRight').tm); $('coinsPerRight').tm = setTimeout(() => { if (+$('coinsPerRight').value > 0) tt('cfg', { coinsPerRight: +$('coinsPerRight').value }).then(() => flash('Kaydedildi ✓')); }, 500); });
+$('blocked').addEventListener('input', () => { lastTouch.cfg_blocked = Date.now(); clearTimeout($('blocked').tm); $('blocked').tm = setTimeout(() => tt('cfg', { blocked: $('blocked').value }), 500); });
+$('ttAuto').onchange = () => tt('cfg', { auto: $('ttAuto').checked });
+$('freeOn').onchange = () => { lastTouch.cfg_freeOn = Date.now(); tt('cfg', { freeOn: $('freeOn').checked }); flash($('freeOn').checked ? '🎁 Ücretsiz katılım açık' : 'Ücretsiz katılım kapalı'); };
+$('freePick').onclick = () => tt('free').then(j => { if (j && j.won) flash('🎁 Kazanan: ' + j.won.nick + ' (@' + j.won.handle + ')'); else if (j) flash('Şu an uygun izleyici yok', true); });
+$('songCoins').addEventListener('input', () => { lastTouch.cfg_song = Date.now(); clearTimeout($('songCoins').tm); $('songCoins').tm = setTimeout(() => { if (+$('songCoins').value > 0) tt('cfg', { songCoins: +$('songCoins').value }).then(() => flash('Şarkı isteği: ' + $('songCoins').value + ' jeton ✓')); }, 500); });
+$('songClear').onclick = () => { if (confirm('Şarkı listesi temizlensin mi?')) tt('songClear'); };
+$('nameFallback').onchange = () => tt('cfg', { nameFallback: $('nameFallback').checked });
+$('ttMode').onchange = () => { const all = $('ttMode').value === 'all'; $('ttAllOpts').style.display = all ? 'block' : 'none'; tt('cfg', all ? { mode: 'all', auto: true } : { mode: 'gift' }); };
+$('ttConnect').onclick = () => tt('connect', { username: $('ttUser').value });
+$('ttDisconnect').onclick = () => tt('disconnect');
+$('ttClear').onclick = () => tt('clear');
+$('ttReset').onclick = () => { if (confirm('Tüm kişiler, jetonlar ve yazı hakları sıfırlansın mı? (Önce Excel ile indirmek isteyebilirsin)')) tt('reset'); };
+$('simGiftBtn').onclick = () => tt('sim', { kind: 'gift', nick: $('simNick').value, gift: $('simGift').value, count: +$('simCount').value || 1, diamonds: +$('simCoins').value || 1 });
+$('simCommentBtn').onclick = () => tt('sim', { kind: 'comment', nick: $('simNick').value, text: $('simText').value });
+let feedF = 'all';
+document.querySelectorAll('#feedSeg button').forEach(b => b.onclick = () => { feedF = b.dataset.f; document.querySelectorAll('#feedSeg button').forEach(x => x.classList.toggle('on', x === b)); last = null; });
+$('pSearch').addEventListener('input', () => { sig.people = null; render(last); });
+
+// ---------------- rendering ----------------
+const COLORS = ['#3dff7a', '#6c8cff', '#ffb547', '#ff7ab6', '#4fe3ff', '#c38bff', '#ffd84f'];
+const color = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS[Math.abs(h) % COLORS.length]; };
+const ago = t => { const s = Math.max(0, Date.now() / 1000 - t) | 0; return s < 60 ? s + ' sn' : s < 3600 ? (s / 60 | 0) + ' dk' : (s / 3600 | 0) + ' sa'; };
+const sig = {};
+let last = null, cfgLoaded = false;
+
+function render(s) {
+  if (!s || !s.stage) return;
+  last = s;
+  const g = s.game || {}, st = s.stage;
+  if (Date.now() > meshHold && !!g.mesh !== meshOn) { meshOn = !!g.mesh; meshUi(meshOn); }   // closed in the game (Enter)
+  // header
+  $('pGame').className = 'pill ' + (g.on ? 'on' : 'bad');
+  $('pGame').lastElementChild.textContent = g.on ? (g.obs ? 'Oyun · OBS' : 'Oyun açık') : 'Oyun kapalı';
+  $('pTT').className = 'pill ' + (s.connected ? 'on' : 'warn');
+  $('pTT').lastElementChild.textContent = s.connected ? 'TikTok bağlı' : 'TikTok bekliyor';
+  $('pTT').title = s.status;
+  $('viewers').textContent = s.viewers || 0;
+  $('pMode').className = 'pill' + (st.busy ? ' on' : '');
+  $('modeTxt').textContent = st.busy ? '⚡ Kalabalık · ' + st.sec + ' sn' : 'Tempo · ' + st.sec + ' sn';
+
+  // now on the bridge
+  const c = st.cur;
+  $('nowText').innerHTML = c ? esc(c.text) + (capIcons(c.cap) ? `<span class="recb" title="bu yazı kaydediliyor">${capIcons(c.cap)}</span>` : '') : '—';
+  const sv = st.saved || [], svs = JSON.stringify(sv.map(x => [x.file, x.at]));
+  if (svs !== sig.saved) {
+    sig.saved = svs;
+    $('saved').innerHTML = sv.slice(0, 4).map(x => `<div class="sv"><span class="k">${x.kind === 'video' ? '🎥' : '📸'}</span><b title="${esc(x.file)}">${esc(x.text)}</b><span class="k">${ago(x.at)} önce</span></div>`).join('');
+  }
+  $('nowBy').textContent = c && c.by ? c.by : '';
+  $('nowUp').textContent = c && c.up != null ? Math.floor(c.up) + ' sn' : '';
+  const frac = c && c.up != null ? Math.min(1, c.up / st.sec) : 1;
+  $('nowBar').style.width = (frac * 100).toFixed(1) + '%';
+  $('nowInfo').textContent = st.waiting.length
+    ? (c && c.left > 0.05 ? `Sıradaki ${c.left.toFixed(0)} sn sonra` : 'Sıradaki geliyor…')
+    : 'Sırada yazı yok · bu yazı kalıyor';
+  $('secInfo').textContent = 'her yazı ' + st.sec + ' sn';
+  $('bigSkip').disabled = !st.waiting.length; $('bigSkip').style.opacity = st.waiting.length ? 1 : .55;
+
+  // queue (rebuilt only when it changed, so buttons don't jump under the mouse)
+  $('qCount').textContent = st.waiting.length; $('qCount').className = 'badge' + (st.waiting.length ? ' g' : '');
+  const qs = JSON.stringify(st.waiting.map(w => [w.id, w.text, w.by, capIcons(w.cap)]));
+  if (qs !== sig.q) {
+    sig.q = qs;
+    const ul = $('queue'); ul.innerHTML = '';
+    if (!st.waiting.length) ul.innerHTML = '<li class="empty">Sıra boş</li>';
+    st.waiting.forEach((w, i) => {
+      const li = document.createElement('li'); li.className = 'qi';
+      li.innerHTML = `<span class="n">${i + 1}</span><div class="t"><b>${esc(w.text)}${capIcons(w.cap) ? `<span class="recb">${capIcons(w.cap)}</span>` : ''}</b><span>${esc(w.by || 'elle eklendi')}</span></div>
+        <div class="acts"><button class="btn sm blue" data-a="now">⚡ Hemen</button><button class="btn sm ico" data-a="up" title="yukarı">↑</button><button class="btn sm ico" data-a="down" title="aşağı">↓</button><button class="btn sm ico red" data-a="remove" title="sil">✕</button></div>`;
+      li.querySelectorAll('button').forEach(b => b.onclick = () => { stage(b.dataset.a, { id: w.id }); if (b.dataset.a === 'now') flash('⚡ Hemen yazılıyor'); });
+      ul.appendChild(li);
+    });
+  }
+
+  // config (filled once, then follows the server unless you are touching it)
+  const cfg = s.cfg;
+  if (!cfgLoaded) {
+    cfgLoaded = true;
+    $('ttUser').value = cfg.username ? '@' + cfg.username : '';
+    $('ttMode').value = cfg.mode || 'gift'; $('ttAllOpts').style.display = cfg.mode === 'all' ? 'block' : 'none';
+    $('blocked').value = cfg.blocked || '';
+  }
+  for (const id in CFG_SLIDERS) if (Date.now() - (lastTouch['cfg_' + id] || 0) > 2000 && cfg[id] != null && String(cfg[id]) !== $(id).value) { $(id).value = cfg[id]; }
+  for (const id in CFG_SLIDERS) cfgLabel(id);
+  if (Date.now() - (lastTouch.cfg_coins || 0) > 2000 && document.activeElement !== $('coinsPerRight')) { $('coinsPerRight').value = cfg.coinsPerRight; perEx(); }
+  $('ttAuto').checked = !!cfg.auto; $('nameFallback').checked = cfg.nameFallback !== false;
+  $('ttStatus').textContent = s.status; $('ttStatus').style.color = s.connected ? 'var(--g)' : '';
+  $('ttLib').style.display = s.lib ? 'none' : 'block';
+
+  // free turn
+  const fr = s.free || {};
+  if (Date.now() - (lastTouch.cfg_freeOn || 0) > 2000) $('freeOn').checked = !!fr.on;
+  $('freeState').textContent = fr.on ? 'açık' : 'kapalı'; $('freeState').className = 'chip ' + (fr.on ? 'a' : 'b');
+  $('freeNext').textContent = fr.on && fr.next != null ? `${Math.floor(fr.next / 60)}:${String(Math.floor(fr.next % 60)).padStart(2, '0')}` : '—';
+  $('freeNext').className = 'num' + (fr.on ? ' on' : '');
+  $('freeElig').textContent = fr.eligible || 0;
+  $('freeWatch').textContent = fr.watching ? `/ ${fr.watching} görülen` : '';
+  const fw = JSON.stringify((fr.log || []).map(w => [w.uid, w.t]));
+  if (fw !== sig.free) {
+    sig.free = fw;
+    $('freeWinners').innerHTML = (fr.log || []).length ? '<span class="mut">Son kazananlar:</span>' + fr.log.slice().reverse().map(w => `<span class="chip a" title="${w.pool} kişi arasından">🎁 ${esc(w.nick)} · ${ago(w.t)} önce</span>`).join('') : '<span class="dim">Henüz kazanan yok</span>';
+  }
+  if (Date.now() - (lastTouch.cfg_song || 0) > 2000 && document.activeElement !== $('songCoins') && cfg.songCoins) $('songCoins').value = cfg.songCoins;
+
+  // song requests
+  const songs = s.songs || [];
+  $('sCount').textContent = songs.length; $('sCount').className = 'badge' + (songs.length ? ' rs' : '');
+  const teaUids = new Set([...(s.people || []).filter(p => p.credits > 0).map(p => p.uid), ...s.requests.map(r => r.uid)]);
+  const roseUids = new Set(songs.map(x => x.uid));
+  const ss = JSON.stringify(songs.map(x => [x.id, x.text, teaUids.has(x.uid)])) + (Date.now() / 30000 | 0);
+  if (ss !== sig.songs) {
+    sig.songs = ss;
+    $('songs').innerHTML = songs.length ? songs.map((x, i) => `<li class="qi${x.text ? '' : ' wait'}"><span class="n">${i + 1}</span><div class="t"><b title="${esc(x.text)}">${x.text ? '🎵 ' + esc(x.text) : '⏳ şarkı yorumunu bekliyor…'}</b><span>${esc(x.nick)} · @${esc(x.handle)}${teaUids.has(x.uid) ? ' · <span class="chip a" style="height:17px;font-size:10.5px">☕ çay da attı</span>' : ''}</span></div><span class="tm">${ago(x.t)}</span><div class="acts"><button class="btn sm ico" data-s="${x.id}" title="çalındı, listeden çıkar">✓</button><button class="btn sm ico red" data-s="${x.id}" title="sil">✕</button></div></li>`).join('')
+      : `<li class="empty">🌹 ${cfg.songCoins || 10} jetonluk büyük gül (Rosa) atanın istediği şarkı buraya düşer</li>`;
+    $('songs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => tt('songDone', { id: +b.dataset.s }));
+  }
+
+  // approval requests: keyed by id, so text you're editing is never wiped
+  const box = $('reqs'), ids = new Set(s.requests.map(r => String(r.id)));
+  $('rCount').textContent = s.requests.length; $('rCount').className = 'badge' + (s.requests.length ? ' a' : '');
+  [...box.children].forEach(el => { if (el.dataset.id && !ids.has(el.dataset.id)) el.remove(); });
+  for (const r of s.requests) {
+    let el = box.querySelector(`.req[data-id="${r.id}"]`);
+    const chips = (roseUids.has(r.uid) ? '<span class="chip rs" title="bu kişi Rosa da attı, şarkısı sağdaki listede">🌹 Rosa da</span>' : '') + `<span class="chip g">${r.credits} hak</span><span class="chip b">${r.coins} jeton</span>`;
+    if (el) { el.querySelector('.chips').innerHTML = chips; continue; }
+    el = document.createElement('div'); el.className = 'req' + (r.name ? ' name' : ''); el.dataset.id = r.id;
+    el.innerHTML = `<div class="top"><div class="av" style="background:${color(r.uid)}">${esc((r.nick || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="who"><b>${esc(r.nick)}</b><span>@${esc(r.handle || r.uid)} · ${r.name ? 'yorum yazmadı, adı önerildi' : ago(r.t) + ' önce'}</span></div><div class="chips" style="display:flex;gap:4px">${chips}</div></div>
+      <input type="text" class="rt" maxlength="60">
+      <div class="capt">${capHtml}</div>
+      <div class="btns"><button class="btn pri" data-a="ok">✓ Onayla, sıraya ekle</button><button class="btn blue" data-a="now">⚡ Hemen</button><button class="btn ico red" data-a="no" title="sil" style="width:38px">✕</button></div>`;
+    const inp = el.querySelector('.rt'); inp.value = r.text;
+    const capOf = capBox(el.querySelector('.capt'), capGet('def'));
+    const go = now => { const text = inp.value.trim() || r.text, cap = capOf(); el.remove(); tt('use', { id: r.id, text, now, cap }); flash((now ? '⚡ Hemen yazılıyor' : '✓ Sıraya eklendi') + (capIcons(cap) ? ' · ' + capIcons(cap) + ' kaydedilecek' : '')); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(false); });
+    el.querySelector('[data-a=ok]').onclick = () => go(false);
+    el.querySelector('[data-a=now]').onclick = () => go(true);
+    el.querySelector('[data-a=no]').onclick = () => { el.remove(); tt('dismiss', { id: r.id }); };
+    box.appendChild(el);
+  }
+  // people who have a write right but haven't written yet
+  const pendU = new Set(s.requests.map(r => r.uid));
+  const tw = (s.people || []).filter(p => p.credits > 0 && !pendU.has(p.uid) && Date.now() / 1000 - p.last < 1500);
+  const tws = JSON.stringify(tw.map(p => [p.uid, p.credits, roseUids.has(p.uid)]));
+  if (tws !== sig.teaWait) {
+    sig.teaWait = tws;
+    $('teaWait').innerHTML = tw.length ? '<span class="lbl">⏳ Yorumu bekleniyor:</span>' + tw.map(p => `<span class="chip a" title="@${esc(p.handle)} · ${p.coins} jeton">☕ ${esc(p.nick)} · ${p.credits} hak${roseUids.has(p.uid) ? ' · 🌹' : ''}</span>`).join('') : '';
+  }
+  const emp = box.querySelector('.empty');
+  if (!s.requests.length && !emp) box.innerHTML = `<div class="empty">☕ Henüz çay atan yok.<br>${s.per} jeton (çay) atan izleyicinin yazmak istediği burada belirir.</div>`;
+  if (s.requests.length && emp) emp.remove();
+
+  // people
+  const people = s.people || [];
+  $('stCoins').textContent = people.reduce((a, p) => a + p.coins, 0);
+  $('stPeople').textContent = people.length;
+  $('stRights').textContent = people.reduce((a, p) => a + p.credits, 0);
+  const q = $('pSearch').value.trim().toLocaleLowerCase('tr');
+  const shown = q ? people.filter(p => (p.nick + ' ' + p.handle).toLocaleLowerCase('tr').includes(q)) : people;
+  const ps = JSON.stringify(shown.map(p => [p.uid, p.coins, p.credits, p.used, p.carry, p.lastComment]));
+  if (ps !== sig.people) {
+    sig.people = ps;
+    $('people').innerHTML = shown.map(p => `<tr><td class="pn"><b>${esc(p.nick)}</b><span title="${esc(p.lastComment)}">@${esc(p.handle)}${p.lastComment ? ' · “' + esc(p.lastComment) + '”' : ''}</span></td>
+      <td class="r num">${p.coins}<div class="dim" style="font-size:11px">${p.carry}/${s.per}</div></td>
+      <td class="r"><span class="hak"><button class="btn" data-u="${esc(p.uid)}" data-d="-1" title="hak sil">−</button><b class="num" style="color:${p.credits ? 'var(--g)' : 'var(--dim)'}">${p.credits}</b><button class="btn" data-u="${esc(p.uid)}" data-d="1" title="hak ver">+</button></span></td>
+      <td class="r num">${p.used}</td></tr>`).join('') || `<tr><td colspan="4"><div class="empty" style="margin:8px 0">Henüz hediye atan yok</div></td></tr>`;
+    $('people').querySelectorAll('[data-u]').forEach(b => b.onclick = () => tt('adjust', { uid: b.dataset.u, delta: +b.dataset.d }));
+  }
+
+  // feed
+  const fs = s.feed.filter(f => feedF === 'all' || f.kind === feedF);
+  const fsig = feedF + (fs.length ? fs[fs.length - 1].t : 0) + fs.length;
+  if (fsig !== sig.feed || Date.now() - (sig.feedAt || 0) > 5000) {
+    sig.feed = fsig; sig.feedAt = Date.now();
+    $('feed').innerHTML = fs.slice().reverse().map(f => `<li class="${f.kind}"><span class="k">${f.kind === 'gift' ? '🎁' : f.kind === 'comment' ? '💬' : f.kind === 'song' ? '🎵' : f.kind === 'free' ? '🎲' : 'ℹ️'}</span><span class="m"><b>${esc(f.nick)}</b> <span>${esc(f.text)}</span></span><span class="tm">${ago(f.t)}</span></li>`).join('') || '<li class="dim" style="border:0">Akış boş</li>';
+  }
+
+  const fitK = g.on && g.fit != null ? g.fit : 1;
+  $('fitWarn').classList.toggle('on', fitK < 0.985 && $('autoFit').checked);
+  $('fitPct').textContent = '%' + Math.round((1 - fitK) * 100);
+  // calibration follows the game unless you're dragging that slider
+  if (g.on && g.cal) for (const k of CAL) if (Date.now() - (lastTouch[k] || 0) > 1500 && g.cal[k] != null && String(g.cal[k]) !== $(k).value) $(k).value = g.cal[k];
+  labels();
+}
+
+(function poll() {
+  fetch(API + 'live', { cache: 'no-store' }).then(r => r.json()).then(render)
+    .catch(() => { $('pGame').className = 'pill bad'; $('pGame').lastElementChild.textContent = 'Sunucu kapalı'; })
+    .finally(() => setTimeout(poll, 400));
+})();
+labels();
+})();
+</script>
+</body>
+</html>

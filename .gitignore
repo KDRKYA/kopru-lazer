@@ -1,0 +1,19 @@
+# Izleyici / canli yayin verisi (kisisel, repoya girmez)
+kisiler.json
+kisiler.json.tmp
+tiktok_ayar.json
+kayitlar/
+uploads/
+olaylar.txt
+sunucu_kaydi.txt
+son_yazi.json
+
+# Yedekler, derleme ciktilari, arac klasorleri
+yedek/
+baslatici/bin/
+baslatici/obj/
+__pycache__/
+*.pyc
+.claude-flow/
+.claude/
+*.tmp
