@@ -581,7 +581,15 @@
   </div>
   <div class="card">
     <div class="ch"><h2>🌉 Sahne</h2></div>
-    <div class="field" style="margin-top:0"><label>Sahne</label><select id="scene" style="width:100%"><option value="gece">Yakın gece (Pexels)</option><option value="net">Net gece (Unsplash)</option><option value="kirmizi">Kırmızı kule (video)</option><option value="fsm">Yeşil köprü</option><option value="bogaz">Boğaz köprüsü (video)</option></select></div>
+    <div class="field" style="margin-top:0"><label>Sahne</label><select id="scene" style="width:100%"><option value="gece">Yakın gece (Pexels)</option><option value="net">Net gece (Unsplash)</option><option value="kirmizi">Kırmızı kule (video)</option><option value="fsm">Yeşil köprü</option><option value="bogaz">Boğaz köprüsü (video)</option><option value="kiyi">Kıyı – kendi çekimimiz (video)</option></select></div>
+    <div class="field"><label>Kamera dönüşü (sadece Kıyı sahnesinde)</label></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="btn sm" data-turn="sol" style="flex:1 1 45%">⬅️ Sola dön (geri gelir)</button>
+      <button class="btn sm" data-turn="solHafif" style="flex:1 1 45%">↖️ Hafif sola</button>
+      <button class="btn sm" data-turn="sagHafif" style="flex:1 1 45%">↗️ Hafif sağa</button>
+      <button class="btn sm" data-turn="solSag" style="flex:1 1 45%">↔️ Sola-sağa gezdir</button>
+    </div>
+    <div class="hint">Bir kere bas: kamera döner, kendisi aynı kadraja geri gelir; lazer yazısı köprüyle birlikte kayar. Bir dönüş bitmeden yenisi başlamaz.</div>
   </div>
   <div class="card">
     <div class="ch"><h2>🎬 Özel video ve arka plan</h2></div>
@@ -805,6 +813,7 @@ document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
   }
   labels(); flash('Uygulandı ✓');
 });
+document.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { if ($('scene').value !== 'kiyi') { flash('Önce sahneyi "Kıyı" yap', true); return; } cmd({ type: 'turn', which: b.dataset.turn }); flash(b.textContent.trim() + ' ✓'); });
 $('hornNow').onclick = () => { cmd({ type: 'horn' }); flash('🚢 Düdük çalıyor (ses açıksa)'); };
 $('reloadGame').onclick = () => { if (confirm('OBS dahil tüm oyun ekranları yeniden yüklensin mi? (1-2 saniye kararır)')) { cmd({ type: 'reload' }); flash('Oyun ekranları yenileniyor'); } };
 // ---------------- bridge light programme ----------------

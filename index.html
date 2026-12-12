@@ -86,6 +86,7 @@
         <option value="kirmizi">Kırmızı kule (video)</option>
         <option value="fsm">Yeşil köprü (su + araçlar)</option>
         <option value="bogaz">Boğaz köprüsü (video)</option>
+        <option value="kiyi">Kıyı – kendi çekimimiz (video)</option>
       </select>
     </div>
     <label class="sl">Su tipi</label>
@@ -451,8 +452,20 @@ const SCENES = {
   bogaz: {
     kind: 'video', src: 'video/kopru_loop.mp4', calmWater: false, lightHue: 0, fan: { x: -70, y: 1130 },
     cal: { ax: 0, ay: 815, bx: 925, by: 967, hA: 46, hB: 27, uc: 40, wy: 1108 }
+  },
+  // our own footage from the shore under the bridge (IMG_8797): a 10-minute still loop + real gimbal turns played on command
+  kiyi: {
+    kind: 'video', src: 'video/kiyi/v3/dongu.mp4', land: true, calmWater: false,
+    turns: { sol: 'video/kiyi/v3/sol_buyuk', solHafif: 'video/kiyi/v3/sol_hafif', sagHafif: 'video/kiyi/v3/sag_hafif', solSag: 'video/kiyi/v3/sola_saga' },
+    sound: 'video/kiyi/ses.m4a',
+    laser: 1.35,                                 // on land the projector stands on the rocks right by us: a stronger beam
+    clipX: 596,                                  // the near tower leg is in front of the deck: text slides behind it
+    fan: { x: 905, y: 2080 },                    // projector on the rocks below the frame, bottom right
+    prof: { angL: 0, angS: 0, angR: 0, waterType: 'video', rail: false, fitA: 4, fitB: 96 },
+    cal: { ax: 610, ay: 856, bx: 1080, by: 515, hA: 34, hB: 82, uc: 55, wy: 1168 }
   }
 };
+const isLand = () => !customBg && !!(SCENES[sceneId] || {}).land;
 const CAL_SLIDERS = ['hA', 'hB', 'uc', 'wy', 'ax', 'ay', 'bx', 'by', 'tilt', 'camX', 'camY', 'camZ', 'camAsp'];
 const CAL_DEF = { tilt: 0, camX: 0, camY: 0, camZ: 100, camAsp: 100 };   // per-scene camera framing and text slant
 
@@ -520,7 +533,8 @@ function parsePlan(str) {
 }
 function readSettings() {
   S.color = $('color').value; S.speed = +$('spd').value; S.hold = +$('hold').value;
-  S.glow = +$('glow').value / 100; S.beam0 = S.beam = +$('beam').value / 100; S.refl = +$('refl').value / 100;
+  const LB = (SCENES[sceneId] && !customBg && SCENES[sceneId].laser) || 1;
+  S.glow = +$('glow').value / 100 * LB; S.beam0 = S.beam = +$('beam').value / 100 * LB; S.refl = +$('refl').value / 100;
   S.head = $('head').checked; S.hA = +$('hA').value; S.hB = +$('hB').value; S.uc = +$('uc').value / 100; S.wy = +$('wy').value;
   S.veh = +$('veh').value / 100; S.wave = +$('wave').value / 100;
   $('vehV').textContent = $('veh').value + '%'; $('waveV').textContent = $('wave').value + '%';
@@ -617,7 +631,7 @@ function updateMotion(dt, gfx) {
 }
 // the text rides the swell a little on its own: with the boat, against it, or at its own pace (+ = up)
 function textBob(t) {
-  if (S.txtBob === 'off' || !S.txtBobAmt || calibOn()) return 0;
+  if (S.txtBob === 'off' || !S.txtBobAmt || calibOn() || isLand()) return 0;
   const TAU = 6.2832;
   if (S.txtBob === 'free') { const k = t * S.txtBobSpd; return S.txtBobAmt * (0.6 * Math.sin(TAU * k / 4.3 + 0.4) + 0.4 * Math.sin(TAU * k / 2.9 + 1.9)); }
   const k = Math.min(2.5, S.sway * WXC.sway);                       // follows how much the boat is rocking right now
@@ -678,7 +692,77 @@ function loadScene() {
   if (sc.lights) { const li = new Image(); li.src = sc.lights; lightsImg = li; }
   vehicles.length = 0; nextVeh = 0;
   loadSceneLights(sc);
+  loadTurns(sc);
+  if (typeof gfxDirty !== 'undefined') gfxDirty = true;
+  if (typeof landSound !== 'undefined') landSound.apply();
 }
+// ---------- camera turns (land scene): real gimbal moves from our footage, played on command ----------
+// Each clip starts and ends locked on the still loop's framing, so it fades in and out over the loop unseen.
+// Its .json says, frame by frame, how the scene moved (scale+rot a,b and shift x,y in screen px):
+// the text, beams and reflection are moved the same way, so the laser stays on the bridge while the camera turns.
+const TURN = { clips: {}, cur: null, a: 0, phase: '', T: null };
+function loadTurns(sc) {
+  if (TURN.cur) { TURN.cur.v.pause(); TURN.cur = null; }
+  for (const k in TURN.clips) { TURN.clips[k].v.removeAttribute('src'); TURN.clips[k].v.load(); }
+  TURN.clips = {}; TURN.a = 0; TURN.T = null;
+  if (!sc.turns) return;
+  for (const k in sc.turns) {
+    const v = document.createElement('video'), c = { v, tr: null, mt: 0 };
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = sc.turns[k] + '.mp4'; v.load();
+    fetch(sc.turns[k] + '.json', { cache: 'no-store' }).then(r => r.json()).then(j => c.tr = j).catch(e => console.warn('dönüş izi yok', k, e));
+    if (v.requestVideoFrameCallback) { const cb = (now, md) => { c.mt = md.mediaTime; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+    TURN.clips[k] = c;
+  }
+}
+function startTurn(k) {
+  if (!isLand() || TURN.cur) return false;
+  const c = TURN.clips[k]; if (!c || !c.tr) return false;
+  c.v.currentTime = 0; c.mt = 0;
+  c.v.play().then(() => { TURN.cur = c; TURN.phase = 'in'; TURN.a = 0; }).catch(e => console.warn('dönüş oynatılamadı', e));
+  return true;
+}
+function updateTurn(dt) {
+  const c = TURN.cur;
+  if (!c) { TURN.T = null; return; }
+  const v = c.v, d = v.duration || 0, t = c.mt || v.currentTime || 0;
+  // the clips stand still for about a second at both ends: the cross-fades with the loop happen there, never while the camera moves
+  if (TURN.phase === 'in') { TURN.a = Math.min(1, TURN.a + dt / 0.5); if (TURN.a >= 1) TURN.phase = 'play'; }
+  if (TURN.phase !== 'out' && d && t > d - 0.85) TURN.phase = 'out';
+  if (TURN.phase === 'out') {
+    TURN.a = Math.max(0, TURN.a - dt / 0.6);
+    if (TURN.a <= 0 || v.ended) { v.pause(); TURN.cur = null; TURN.T = null; TURN.a = 0; return; }
+  }
+  const tr = c.tr.t, i = Math.max(0, Math.min(tr.length - 1, Math.round(t * c.tr.fps)));
+  TURN.T = tr[i];
+}
+// fold the clip's motion into the camera (VIEW): screen' = s * screen + shift, exact at the middle of the text line
+function applyTurnView() {
+  const T = TURN.T; if (!T || !isLand()) return;
+  const a = TURN.a, s0 = Math.hypot(T[0], T[1]);
+  const xc = (cal.ax + cal.bx) / 2, yc = (cal.ay + cal.by) / 2;                 // the rotation is tiny: take it as a shift there
+  const sxc = toSX(xc), syc = toSY(yc);
+  const tx0 = T[0] * sxc - T[1] * syc + T[2] - s0 * sxc, ty0 = T[1] * sxc + T[0] * syc + T[3] - s0 * syc;
+  const s = 1 + (s0 - 1) * a, tx = tx0 * a, ty = ty0 * a;
+  VIEW.cx = VIEW.cx - (W / 2 * (s - 1) + tx) / (s * VIEW.sx);
+  VIEW.cy = VIEW.cy - (H / 2 * (s - 1) + ty) / (s * VIEW.sy);
+  VIEW.sx *= s; VIEW.sy *= s;
+  VIEW.key += '|' + tx.toFixed(1) + ',' + ty.toFixed(1) + ',' + s.toFixed(4);
+}
+// the land scene's own sound: our recording from the shore, looped (same switch/volume as the sea sound)
+const landSound = (() => {
+  const au = new Audio(); au.loop = true; au.preload = 'auto';
+  function apply() {
+    const sc = SCENES[sceneId] || {}, obs = /OBS\//.test(navigator.userAgent) || location.hash === '#exe';
+    const want = isLand() && sc.sound && S.seaSound && (!S.seaObsOnly || obs);
+    if (!want) { if (!au.paused) au.pause(); return; }
+    if (!au.src || !au.src.endsWith(sc.sound)) au.src = sc.sound;
+    au.volume = Math.min(1, Math.max(0, S.seaVol * 3));
+    if (au.paused) au.play().catch(() => {});
+  }
+  document.addEventListener('pointerdown', () => { if (au.paused) apply(); });
+  return { apply };
+})();
+if (/[?&]dbg\b/.test(location.search)) window.KL_DBG = { turn: k => startTurn(k), st: () => ({ scene: sceneId, land: isLand(), cur: !!TURN.cur, a: TURN.a, phase: TURN.phase, T: TURN.T, view: { ...VIEW }, clips: Object.fromEntries(Object.entries(TURN.clips).map(([k, c]) => [k, { rs: c.v.readyState, dur: c.v.duration, tr: !!c.tr }])), bg: [bg && bg.videoWidth, bg && bg.readyState, bg && bg.currentTime] }) };   // test hook (?dbg)
 $('scene').addEventListener('change', () => {
   save(); sceneId = $('scene').value;
   applyLook(lookFor(sceneId));
@@ -693,7 +777,7 @@ $('bgFile').addEventListener('change', e => {
   else { const im = new Image(); im.src = url; bg = im; }
   lightsImg = null; customBg = true;
 });
-let customBg = false;
+var customBg = false;   // var: readSettings() already asks for it before this line runs
 // where the picture sits in "world" pixels (the 1080x1920 frame everything is calibrated in)
 function bgRect() {
   const sc = SCENES[sceneId];
@@ -723,6 +807,15 @@ function inScreen(fn) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); try { fn
 function drawBg() {
   inScreen(() => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); });
   if (!bg) return;
+  if (isLand()) {
+    inScreen(() => {
+      ctx.imageSmoothingQuality = 'high';
+      if (bg.videoWidth) ctx.drawImage(bg, 0, 0, W, H);
+      const c = TURN.cur;
+      if (c && TURN.a > 0 && c.v.videoWidth && c.v.readyState >= 2) { ctx.globalAlpha = smooth(TURN.a); ctx.drawImage(c.v, 0, 0, W, H); ctx.globalAlpha = 1; }
+    });
+    return;
+  }
   const mw = bg.videoWidth || bg.naturalWidth;
   if (!mw) return;
   const r = bgRect();
@@ -763,7 +856,7 @@ function todNow() {
   return TOD.gece;
 }
 function drawTimeOfDay() {
-  if (customBg) return;
+  if (customBg || isLand()) return;
   const P = todNow(), amt = S.todAmt;
   if (!(P.a * amt > 0.004 || P.dark * amt > 0.004)) return;
   const rgb = c => `rgb(${c.map(Math.round).join(',')})`;
@@ -1627,7 +1720,7 @@ const WXC = Object.assign({ flash: 0 }, WX.acik);       // what the weather is r
 const LT = { next: 0, t0: -99, p: 0, bolt: null };       // lightning
 let snowCover = 0, wxSoundT = 0;
 function updateWeather(dt, t) {
-  const T = WX[S.wx] || WX.acik, a = S.wxAmt, k = 1 - Math.exp(-dt / 2.5);   // about 2-3 s to change over
+  const T = isLand() ? WX.acik : (WX[S.wx] || WX.acik), a = S.wxAmt, k = 1 - Math.exp(-dt / 2.5);   // about 2-3 s to change over
   for (const key in T) {
     const want = (key === 'amp' || key === 'rough' || key === 'sway') ? Math.max(0.2, 1 + (T[key] - 1) * a) : T[key] * a;
     WXC[key] += (want - WXC[key]) * k;
@@ -1701,7 +1794,7 @@ function drawWeatherSky() {
 }
 // the far water at the horizon picks up the sky's glow, so sky and sea meet softly
 function drawHorizonHaze() {
-  if (customBg) return;
+  if (customBg || isLand()) return;
   const P = todNow(), a = Math.min(1, P.a * S.todAmt);
   if (a < 0.01) return;
   inScreen(() => {
@@ -1754,6 +1847,145 @@ const grain = (() => {
   g.putImageData(id, 0, 0);
   return c;
 })();
+// ---- what a real projector draws: the beam traces the outline of each letter with two small mirrors (galvos) ----
+// The things that tell a real laser apart on camera, all copied here:
+//  * the beam moves at a limited speed: brighter where it slows down (corners, tight curves), fainter on long straight runs
+//  * the mirrors cannot turn on the spot: sharp corners come out a little rounded, with a hot dot where the beam dwells
+//  * between letters the beam is switched off while it jumps; the switching is never timed perfectly (small gaps / tails)
+//  * on rough concrete laser light sparkles (speckle): a fine grain that changes from one camera frame to the next
+//  * the phone sensor clips the bright line into a whitish core with a coloured bloom around it
+// Several slightly different takes are made; the drawing switches between them every camera frame.
+function laserVector(str, setF, pad, cy, cw, chh, nVar) {
+  // 1) the filled letters as a soft mask (sub-pixel accurate edges)
+  const m = document.createElement('canvas'); m.width = cw; m.height = chh;
+  const mg = m.getContext('2d', { willReadFrequently: true }); setF(mg); mg.textBaseline = 'middle'; mg.fillStyle = '#fff'; mg.fillText(str, pad, cy);
+  const src = mg.getImageData(0, 0, cw, chh).data;
+  const w = cw + 2, h = chh + 2, a = new Float32Array(w * h);          // one empty pixel of border all round
+  for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) a[(y + 1) * w + x + 1] = src[(y * cw + x) * 4 + 3] / 255;
+  // 2) marching squares: each crossing of the half level on a pixel edge is a contour point, each cell links two of them
+  const nb = new Int32Array(w * h * 4).fill(-1);                        // edge id -> its two neighbours
+  const link = (p, q) => { const i = p * 2, j = q * 2; if (nb[i] < 0) nb[i] = q; else nb[i + 1] = q; if (nb[j] < 0) nb[j] = p; else nb[j + 1] = p; };
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const i = y * w + x;
+    const k = (a[i] >= 0.5 ? 8 : 0) | (a[i + 1] >= 0.5 ? 4 : 0) | (a[i + w + 1] >= 0.5 ? 2 : 0) | (a[i + w] >= 0.5 ? 1 : 0);
+    if (k === 0 || k === 15) continue;
+    const T = i * 2, B = (i + w) * 2, L = i * 2 + 1, R = (i + 1) * 2 + 1;
+    switch (k) {
+      case 1: case 14: link(L, B); break;
+      case 2: case 13: link(B, R); break;
+      case 3: case 12: link(L, R); break;
+      case 4: case 11: link(T, R); break;
+      case 6: case 9: link(T, B); break;
+      case 7: case 8: link(L, T); break;
+      default: {                                                        // saddle: the centre decides
+        const c = (a[i] + a[i + 1] + a[i + w] + a[i + w + 1]) / 4 >= 0.5;
+        if ((k === 5) === c) { link(L, T); link(B, R); } else { link(L, B); link(T, R); }
+      }
+    }
+  }
+  const pos = e => {
+    const c = e >> 1, x = c % w, y = (c / w) | 0;
+    if (e & 1) { const t = (0.5 - a[c]) / ((a[c + w] - a[c]) || 1e-6); return [x - 0.5, y - 0.5 + t]; }
+    const t = (0.5 - a[c]) / ((a[c + 1] - a[c]) || 1e-6); return [x - 0.5 + t, y - 0.5];
+  };
+  const seen = new Uint8Array(w * h * 2), loops = [];
+  for (let s0 = 0; s0 < w * h * 2; s0++) {
+    if (nb[s0 * 2] < 0 || seen[s0]) continue;
+    const pts = []; let prev = -1, cur = s0;
+    while (cur >= 0 && !seen[cur]) { seen[cur] = 1; pts.push(pos(cur)); const n0 = nb[cur * 2], n1 = nb[cur * 2 + 1], nx = n0 !== prev ? n0 : n1; prev = cur; cur = nx; }
+    if (pts.length > 8) loops.push(pts);
+  }
+  // 3) fewer, cleaner points (what the projector software would send)
+  const rdp = (P, eps) => {
+    const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const st = [[0, P.length - 1]];
+    while (st.length) {
+      const [i0, i1] = st.pop(), [x0, y0] = P[i0], [x1, y1] = P[i1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1e-9;
+      let md = 0, mi = -1;
+      for (let i = i0 + 1; i < i1; i++) { const d = Math.abs((P[i][0] - x0) * dy - (P[i][1] - y0) * dx) / L; if (d > md) { md = d; mi = i; } }
+      if (md > eps) { keep[mi] = 1; st.push([i0, mi], [mi, i1]); }
+    }
+    return P.filter((_, i) => keep[i]);
+  };
+  const paths = loops.map(P => {
+    let far = 0, fd = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[0][0], P[i][1] - P[0][1]); if (d > fd) { fd = d; far = i; } }
+    const A = rdp(P.slice(0, far + 1), 0.45), Bp = rdp(P.slice(far).concat([P[0]]), 0.45);
+    return A.concat(Bp.slice(1, -1));
+  }).filter(P => P.length >= 3);
+  paths.forEach(P => { P.minX = Math.min(...P.map(q => q[0])); });
+  paths.sort((p, q) => p.minX - q.minX);                                // the projector goes left to right
+  const LZ = S.laser || { gap: 0.45, dots: 0.5 };
+  const step = FS * 0.04;                                               // how far the beam moves per output point
+  const outs = [];
+  for (let v = 0; v < nVar; v++) {
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh;
+    const cg = cv.getContext('2d');
+    cg.lineCap = 'round'; cg.lineJoin = 'round';
+    const om = 0.5 * (1 + (Math.random() - 0.5) * 0.06), z = 0.74;      // mirror response, a little different every take
+    const buckets = Array.from({ length: 7 }, () => []), dots = [], jumps = [];
+    let lastEnd = null;
+    for (const P of paths) {
+      // points sent to the mirrors: the corners get extra points (the beam waits there), the runs are cut into equal steps
+      const tgt = [], n = P.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n];
+        const ax = p1[0] - p0[0], ay = p1[1] - p0[1], bx = p2[0] - p1[0], by = p2[1] - p1[1];
+        const ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1))));
+        const dw = ang > 0.6 ? 1 + Math.round(ang * (0.8 + 2.2 * LZ.dots)) : 0;
+        for (let k = 0; k < dw; k++) tgt.push([p1[0], p1[1], 1]);
+        const L = Math.hypot(bx, by), ns = Math.max(1, Math.ceil(L / step));
+        for (let k = 0; k < ns; k++) tgt.push([p1[0] + bx * k / ns + (Math.random() - 0.5) * 0.35, p1[1] + by * k / ns + (Math.random() - 0.5) * 0.35, 0]);
+      }
+      // the mirrors follow with a little lag and overshoot; run the shape once blind so it is settled, then draw
+      let x = tgt[0][0], y = tgt[0][1], vx = 0, vy = 0;
+      const out = [];
+      for (let pass = 0; pass < 2; pass++) for (const q of tgt) {
+        vx += om * om * (q[0] - x) - 2 * z * om * vx; vy += om * om * (q[1] - y) - 2 * z * om * vy;
+        x += vx; y += vy;
+        if (pass) out.push([x, y]);
+      }
+      // switching the beam on/off is a touch early or late: a small gap or tail where each outline starts
+      const skip = Math.round(LZ.gap * Math.random() * 2.2), extra = LZ.gap > 0 && Math.random() < 0.5 ? Math.round(Math.random() * 2) : 0;
+      const seq = out.slice(skip).concat(out.slice(0, Math.min(out.length, skip + extra)));
+      for (let k = 1; k < seq.length; k++) {
+        const L = Math.hypot(seq[k][0] - seq[k - 1][0], seq[k][1] - seq[k - 1][1]);
+        const I = Math.max(0.3, Math.min(2.4, step / Math.max(0.25, L)));    // slower beam = more light on that spot
+        buckets[Math.min(6, Math.floor((I - 0.3) / 0.3))].push(seq[k - 1], seq[k]);
+      }
+      if (LZ.dots > 0) dots.push(seq[0]);                                // where the beam comes on it waits a moment
+      if (lastEnd) jumps.push(lastEnd, seq[0]);
+      lastEnd = seq[seq.length - 1];
+    }
+    cg.globalCompositeOperation = 'lighten';                             // overlapping pieces don't add up
+    buckets.forEach((segs, bi) => {
+      if (!segs.length) return;
+      const I = 0.45 + bi * 0.3;
+      cg.beginPath(); for (let k = 0; k < segs.length; k += 2) { cg.moveTo(segs[k][0], segs[k][1]); cg.lineTo(segs[k + 1][0], segs[k + 1][1]); }
+      cg.strokeStyle = rgba(S.color, Math.min(1, 0.36 + 0.42 * I)); cg.lineWidth = FS * 0.029 * (0.85 + 0.12 * I); cg.stroke();
+      cg.strokeStyle = lighten(S.color, Math.min(0.92, 0.45 + 0.22 * I)); cg.globalAlpha = Math.min(1, 0.3 + 0.45 * I);
+      cg.lineWidth = FS * 0.012 * (0.8 + 0.3 * I); cg.stroke(); cg.globalAlpha = 1;
+    });
+    for (const d of dots) { cg.fillStyle = lighten(S.color, 0.85); cg.globalAlpha = 0.35 + 0.6 * LZ.dots; cg.beginPath(); cg.arc(d[0], d[1], FS * (0.012 + 0.008 * LZ.dots), 0, 6.283); cg.fill(); }
+    cg.globalAlpha = 1;
+    if (LZ.gap > 0.25 && jumps.length) {                                 // the blanked jump is never perfectly dark
+      cg.beginPath(); for (let k = 0; k < jumps.length; k += 2) { cg.moveTo(jumps[k][0], jumps[k][1]); cg.lineTo(jumps[k + 1][0], jumps[k + 1][1]); }
+      cg.strokeStyle = rgba(S.color, 0.035 * LZ.gap); cg.lineWidth = FS * 0.006; cg.stroke();
+    }
+    // speckle: the rough surface makes the light grainy, a new grain every camera frame
+    const sw = Math.ceil(cw / 2.3), sh = Math.ceil(chh / 2.3), sp = document.createElement('canvas'); sp.width = sw; sp.height = sh;
+    const sg = sp.getContext('2d'), id = sg.createImageData(sw, sh), dd = id.data;
+    for (let i = 0; i < dd.length; i += 4) { const r = Math.random(); dd[i] = dd[i + 1] = dd[i + 2] = 255; dd[i + 3] = 255 * (0.42 + 0.58 * Math.sqrt(r)); }
+    sg.putImageData(id, 0, 0);
+    cg.globalCompositeOperation = 'destination-in'; cg.imageSmoothingEnabled = true; cg.drawImage(sp, 0, 0, cw, chh);
+    // the phone's bloom: the line lights the air/lens around it a little
+    const line = document.createElement('canvas'); line.width = cw; line.height = chh; const lg = line.getContext('2d'); lg.drawImage(cv, 0, 0);
+    cg.globalCompositeOperation = 'lighter';
+    cg.filter = `blur(${(FS * 0.03).toFixed(1)}px)`; cg.globalAlpha = 0.55 + 0.25 * S.glow; cg.drawImage(line, 0, 0);
+    cg.filter = `blur(${(FS * 0.09).toFixed(1)}px)`; cg.globalAlpha = 0.16 + 0.22 * S.glow; cg.drawImage(line, 0, 0);
+    cg.filter = 'none'; cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over';
+    outs.push(cv);
+  }
+  return outs;
+}
 function buildText(str) {
   const chars = Array.from(str);
   const c = document.createElement('canvas'), g = c.getContext('2d');
@@ -1766,6 +1998,13 @@ function buildText(str) {
   const pad = Math.ceil(FS * 0.75);
   c.width = Math.ceil(tw + pad * 2); c.height = Math.ceil(FS * 1.7);
   const cy = c.height / 2 + FS * 0.02;
+  if (outline) {   // vector laser: the beam traces each letter's outline (see laserVector)
+    const cs = laserVector(str, setF, pad, cy, c.width, c.height, 4);
+    setF(g);
+    const ends = [0]; let acc = '';
+    for (const ch of chars) { acc += ch; ends.push(g.measureText(acc).width); }
+    return { c: cs[0], cs, pad, tw, ends, n: chars.length, str, chars, sp };
+  }
   // 1) the raw letters, made rough
   const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
   const tg = t.getContext('2d'); setF(tg); tg.textBaseline = 'middle';
@@ -1870,11 +2109,12 @@ $('spacing').addEventListener('input', () => { gfxDirty = true; });
 // A laser projector redraws the text many times a second; a phone camera exposes line by line at its own rate.
 // The two beat against each other, so on video: dark gaps drift across the text, letters lose pieces for a
 // frame or two, brightness pumps. Everything here changes once per *camera* frame (30 fps), like real footage.
-const FL = { fr: -1, g: 1, jx: 0, jy: 0, tears: [], b1: 0, b2: 0, w1: 0.12, w2: 0.08 };
+const FL = { fr: -1, g: 1, jx: 0, jy: 0, tears: [], b1: 0, b2: 0, w1: 0.12, w2: 0.08, v: 0 };
 function flickerFrame(t) {
   const fr = Math.floor(t * 30);
   if (fr === FL.fr) return;
   FL.fr = fr;
+  FL.v += 1 + (Math.random() * 3 | 0);        // never the same take twice in a row
   const k = S.flicker;
   FL.g = 1 - k * (0.08 + Math.random() * 0.22);                       // exposure pumping
   FL.jx = (Math.random() - 0.5) * 2.2 * k; FL.jy = (Math.random() - 0.5) * 1.2 * k;   // tiny shake
@@ -1954,6 +2194,8 @@ function drawWarped(gfx, revealPx, alpha, t) {
   const { g, du, u0 } = layout(gfx);
   const maxX = revealPx >= gfx.tw - 0.5 ? gfx.c.width : gfx.pad + revealPx;
   flickerFrame(t);
+  if (gfx.cs) gfx.c = gfx.cs[FL.v % gfx.cs.length];     // a new take of the beam (speckle, mirror wobble) every camera frame
+  const WOBK = gfx.cs ? 0.35 : 1;                         // the vector takes already carry the mirror wobble
   const STEP = 6, ch = gfx.c.height, skew = Math.tan(Math.max(-80, Math.min(80, (S.tilt || 0) + (S.tiltAdd || 0))) * Math.PI / 180);
   const pa = proj(u0, g), pb = proj(u0 + gfx.c.width * du, g);
   const hmax = ch * Math.max(pa.h, pb.h) / FS;
@@ -1971,11 +2213,12 @@ function drawWarped(gfx, revealPx, alpha, t) {
       if (a <= 0.01) continue;
       ctx.globalAlpha = a;
       const dh = ch * p0.h / FS;
-      const wob = S.flicker * (Math.sin(sx * 0.045 + FL.fr * 1.7) * 0.45 + Math.sin(sx * 0.13 - FL.fr * 2.3) * 0.25);
-      if (skew) {     // letters lean like they're painted on the slanted underside of the deck
-        ctx.setTransform(base); ctx.translate(p0.x + FL.jx, p0.y + FL.jy + wob); ctx.transform(1, 0, -skew, 1, 0, 0);
-        ctx.drawImage(gfx.c, sx, 0, sw, ch, 0, -dh / 2, (p1.x - p0.x) + 0.8, dh);
-      } else ctx.drawImage(gfx.c, sx, 0, sw, ch, p0.x + FL.jx, p0.y - dh / 2 + FL.jy + wob, (p1.x - p0.x) + 0.8, dh);
+      const wob = S.flicker * WOBK * (Math.sin(sx * 0.045 + FL.fr * 1.7) * 0.45 + Math.sin(sx * 0.13 - FL.fr * 2.3) * 0.25);
+      // each slice follows the slope of the deck inside itself (sheared), so a thin line never breaks into steps
+      const k = (p1.y - p0.y) / ((p1.x - p0.x) || 1);
+      ctx.setTransform(base); ctx.translate(p0.x + FL.jx, p0.y + FL.jy + wob); ctx.transform(1, k, 0, 1, 0, 0);
+      if (skew) ctx.transform(1, 0, -skew, 1, 0, 0);     // letters lean like they're painted on the slanted underside of the deck
+      ctx.drawImage(gfx.c, sx, 0, sw, ch, 0, -dh / 2, (p1.x - p0.x) + 0.8, dh);
     }
     } finally { ctx.setTransform(base); ctx.restore(); }
     // What reaches above the edge breaks over the corner onto the parapet: it lands squashed (that surface faces up,
@@ -1992,7 +2235,7 @@ function drawWarped(gfx, revealPx, alpha, t) {
         if (p1.x < -10 || p0.x > W + 10) continue;
         const um = u0 + (sx + sw / 2) * du;
         const dh = ch * p0.h / FS;
-        const wob = S.flicker * (Math.sin(sx * 0.045 + FL.fr * 1.7) * 0.45 + Math.sin(sx * 0.13 - FL.fr * 2.3) * 0.25);
+        const wob = S.flicker * WOBK * (Math.sin(sx * 0.045 + FL.fr * 1.7) * 0.45 + Math.sin(sx * 0.13 - FL.fr * 2.3) * 0.25);
         const top = p0.y - dh / 2 + FL.jy + wob, e = deckEdgeY(um, g);
         const rows = (e - top) / dh * ch;              // source rows that sit above the edge
         if (rows <= 0.5) continue;
@@ -2001,10 +2244,10 @@ function drawWarped(gfx, revealPx, alpha, t) {
         ctx.globalAlpha = Math.min(1, a);
         const sr = Math.min(ch, rows), h = sr / ch * dh;
         ctx.setTransform(base); ctx.translate(0, e); ctx.transform(1, 0, F.sh, F.k, 0, 0); ctx.translate(0, -e);
-        if (skew) {
-          ctx.translate(p0.x + FL.jx, p0.y + FL.jy + wob); ctx.transform(1, 0, -skew, 1, 0, 0);
-          ctx.drawImage(gfx.c, sx, 0, sw, sr, 0, -dh / 2, (p1.x - p0.x) + 0.8, h);
-        } else ctx.drawImage(gfx.c, sx, 0, sw, sr, p0.x + FL.jx, top, (p1.x - p0.x) + 0.8, h);
+        const k = (p1.y - p0.y) / ((p1.x - p0.x) || 1);
+        ctx.translate(p0.x + FL.jx, p0.y + FL.jy + wob); ctx.transform(1, k, 0, 1, 0, 0);
+        if (skew) ctx.transform(1, 0, -skew, 1, 0, 0);
+        ctx.drawImage(gfx.c, sx, 0, sw, sr, 0, -dh / 2, (p1.x - p0.x) + 0.8, h);
       }
     } finally { ctx.setTransform(base); ctx.restore(); }
     })();
@@ -2520,7 +2763,8 @@ function frame(now) {
   updateMotion(rdt, shownGfx || idleGfx);
 
   updateWeather(rdt, t);
-  updateView(); applyView();
+  updateTurn(rdt);
+  updateView(); applyTurnView(); applyView();
   BEAMS.list.length = 0; BEAMS.src = null;
   drawBg();
   drawVehicles(t, dt);
@@ -2850,7 +3094,7 @@ function drawWeather(t) {
 // On top of that a phone held in the hand: a small, quicker, irregular shake (camShake).
 function boatSway(t) {
   drawGrain(t);
-  const k = calibOn() ? 0 : S.sway * WXC.sway, j = calibOn() ? 0 : S.camShake;
+  const k = calibOn() || isLand() ? 0 : S.sway * WXC.sway, j = calibOn() || isLand() ? 0 : S.camShake;
   if (!k && !j) { if (cv.style.transform) cv.style.transform = ''; SWAY.dx = SWAY.dy = SWAY.rot = 0; SWAY.sc = 1; return; }
   const TAU = 6.2832;
   const n1 = Math.sin(TAU * t * 1.73 + 0.3) * 0.5 + Math.sin(TAU * t * 2.91 + 1.1) * 0.3 + Math.sin(TAU * t * 4.37 + 2.3) * 0.2;
@@ -2866,7 +3110,7 @@ function boatSway(t) {
 const grainCv = $('grainLayer'), grainCtx = grainCv.getContext('2d');
 const grainFrames = [];
 function drawGrain(t) {
-  if (S.grain <= 0) { if (drawGrain.on) { grainCtx.clearRect(0, 0, 540, 960); drawGrain.on = false; } return; }
+  if (S.grain <= 0 || isLand()) { if (drawGrain.on) { grainCtx.clearRect(0, 0, 540, 960); drawGrain.on = false; } return; }
   if (!grainFrames.length) for (let f = 0; f < 6; f++) {
     const c = document.createElement('canvas'); c.width = 540; c.height = 960;
     const x = c.getContext('2d'), d = x.createImageData(540, 960), a = d.data;
@@ -3013,7 +3257,8 @@ const seaAudio = (() => {
   }
   function hornSchedule() { clearTimeout(hornTimer); hornTimer = setTimeout(() => { if (S.snd && S.snd.horn > 0) horn(); hornSchedule(); }, (70 + Math.random() * 220) * 1000); }
   function apply() {
-    const want = S.seaSound && (!S.seaObsOnly || isObs);
+    if (typeof landSound !== 'undefined') landSound.apply();
+    const want = S.seaSound && (!S.seaObsOnly || isObs) && !isLand();
     if (want && !ac) { try { build(); } catch (e) { console.warn('sea audio', e); return; } }
     if (!ac) return;
     if (want && ac.state === 'suspended') ac.resume().catch(() => {});
@@ -3310,6 +3555,7 @@ function applyCmd(c) {
     case 'bgReset': customBg = false; loadScene(); break;
     case 'reload': setTimeout(() => location.reload(), 150); break;
     case 'horn': seaAudio.horn(); break;
+    case 'turn': startTurn(c.which); break;
     case 'snap': (S.rail ? (() => { const sc = document.createElement('canvas'); sc.width = W; sc.height = H; const x = sc.getContext('2d'); x.drawImage(cv, 0, 0); x.drawImage(railCv, 0, 0); if (wxGL && wxGL.on) x.drawImage(wxCv, 0, 0); return sc; })() : cv).toBlob(b => fetch(API + 'upload?name=ekran_' + (window.OCEAN3D ? '3d' : 'eski') + '.jpg', { method: 'POST', body: b }).catch(() => {}), 'image/jpeg', 0.85); break;
     case 'set':
       if (!el) break;

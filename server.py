@@ -338,7 +338,61 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-store')
         elif not self.path.startswith('/uploads/'):
             self.send_header('Cache-Control', 'no-cache')     # pictures: always check for a newer copy (edited photos show at once)
+        if not self.path.startswith('/api/'):
+            self.send_header('Accept-Ranges', 'bytes')
         super().end_headers()
+
+    # byte ranges: the game asks for pieces of the long videos (looping, seeking, the camera-turn clips)
+    # instead of fetching the whole file again every time
+    def send_head(self):
+        self._rng = None
+        rng = self.headers.get('Range')
+        path = self.translate_path(self.path)
+        if not rng or not rng.startswith('bytes=') or self.path.startswith('/api/') or os.path.isdir(path):
+            return super().send_head()
+        try:
+            f = open(path, 'rb')
+        except OSError:
+            self.send_error(404, 'File not found')
+            return None
+        size = os.fstat(f.fileno()).st_size
+        try:
+            a, _, b = rng[6:].split(',')[0].strip().partition('-')
+            if a == '':
+                start, end = max(0, size - int(b)), size - 1
+            else:
+                start, end = int(a), (int(b) if b else size - 1)
+            end = min(end, size - 1)
+            if start > end:
+                raise ValueError
+        except ValueError:
+            f.close()
+            self.send_response(416)
+            self.send_header('Content-Range', 'bytes */%d' % size)
+            self.end_headers()
+            return None
+        self.send_response(206)
+        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('Content-Length', str(end - start + 1))
+        self.end_headers()
+        f.seek(start)
+        self._rng = end - start + 1
+        return f
+
+    def copyfile(self, source, outputfile):
+        n = getattr(self, '_rng', None)
+        try:
+            if n is None:
+                return super().copyfile(source, outputfile)
+            while n > 0:
+                buf = source.read(min(1 << 16, n))
+                if not buf:
+                    break
+                outputfile.write(buf)
+                n -= len(buf)
+        except (ConnectionError, OSError):
+            pass      # the browser stopped reading (normal for video)
 
     def send_json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode('utf-8')

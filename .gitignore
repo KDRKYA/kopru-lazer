@@ -17,3 +17,6 @@ __pycache__/
 .claude-flow/
 .claude/
 *.tmp
+
+# Kiyi sahnesi videolari (~2 GB, GitHub siniri)
+video/kiyi/
